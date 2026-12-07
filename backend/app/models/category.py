@@ -17,4 +17,5 @@ class Category(Base):
     color: Mapped[str] = mapped_column(String(20), default="#6366f1", nullable=False)
 
     user = relationship("User", back_populates="categories")
+    purchases = relationship("Purchase", back_populates="category")
     purchase_items = relationship("PurchaseItem", back_populates="category")

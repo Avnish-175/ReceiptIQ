@@ -25,6 +25,7 @@ class ReceiptSummaryResponse(BaseModel):
     total_amount: Decimal | None = None
     currency: str | None = None
     overall_confidence: Decimal | None = None
+    purchase_id: int | None = None
     created_at: datetime
     updated_at: datetime
 

@@ -2,6 +2,15 @@
 
 AI-powered receipt and purchase intelligence application built with **FastAPI**, **SQLAlchemy 2.x**, **PostgreSQL 16+**, **React**, **TypeScript**, and **Tailwind CSS**.
 
+## Phase 3 Status
+
+Implemented:
+- Purchase management CRUD (`/api/purchases/*`) with pagination, search, filtering, and sorting
+- Reviewed receipt-to-purchase conversion (`POST /api/purchases/from-receipt/{receipt_id}`) with duplicate prevention (`uq_purchases_receipt_id`)
+- Rule-based expense categorization (`ExpenseCategorizer`) with 11 default categories and custom user categories (`/api/categories`)
+- PostgreSQL-aggregated analytics (`/api/analytics/overview`) grouped by currency, date range, category, and merchant
+- Full frontend Purchases, Analytics, and real-data Dashboard pages
+
 ## Phase 2 Status
 
 Implemented:

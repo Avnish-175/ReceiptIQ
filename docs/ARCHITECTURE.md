@@ -12,3 +12,4 @@ ReceiptIQ follows a layered, modular architecture:
   - `ocr/ocr_service.py`: Lazy-initialized CPU-only RapidOCR engine.
   - `ocr/pdf_extractor.py`: PyMuPDF native text extraction with RapidOCR fallback for scanned pages.
   - `extraction/receipt_extractor.py`: Rule-based extraction for merchant, totals, dates, currencies (`INR`/`USD`), payment methods (`UPI`/`Card`/`Cash`), and line items.
+  - `categorization/categorizer.py`: Rule-based keyword categorizer mapping merchants and line items to default or custom categories.

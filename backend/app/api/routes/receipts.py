@@ -18,6 +18,18 @@ from app.services.storage_service import StorageService
 router = APIRouter(prefix="/receipts", tags=["Receipts"])
 
 
+def _to_summary(receipt) -> ReceiptSummaryResponse:
+    res = ReceiptSummaryResponse.model_validate(receipt)
+    res.purchase_id = receipt.purchase.id if receipt.purchase else None
+    return res
+
+
+def _to_detail(receipt) -> ReceiptDetailResponse:
+    res = ReceiptDetailResponse.model_validate(receipt)
+    res.purchase_id = receipt.purchase.id if receipt.purchase else None
+    return res
+
+
 @router.post("", response_model=ReceiptSummaryResponse, status_code=status.HTTP_202_ACCEPTED)
 async def upload_receipt(
     background_tasks: BackgroundTasks,
@@ -28,7 +40,7 @@ async def upload_receipt(
     """Upload a receipt image or PDF and queue CPU-based OCR processing."""
     receipt, job = await ReceiptService(db).upload_receipt(file=file, user_id=current_user.id)
     background_tasks.add_task(process_receipt_background, receipt.id, job.id)
-    return ReceiptSummaryResponse.model_validate(receipt)
+    return _to_summary(receipt)
 
 
 @router.get("", response_model=ReceiptListResponse)
@@ -43,7 +55,7 @@ def list_receipts(
         user_id=current_user.id, page=page, page_size=page_size
     )
     return ReceiptListResponse(
-        items=[ReceiptSummaryResponse.model_validate(item) for item in items],
+        items=[_to_summary(item) for item in items],
         total=total,
         page=page,
         page_size=page_size,
@@ -58,7 +70,7 @@ def get_receipt(
 ) -> ReceiptDetailResponse:
     """Retrieve full details and extracted fields for a receipt."""
     receipt = ReceiptService(db).get_receipt(receipt_id=receipt_id, user_id=current_user.id)
-    return ReceiptDetailResponse.model_validate(receipt)
+    return _to_detail(receipt)
 
 
 @router.get("/{receipt_id}/file")
@@ -88,7 +100,7 @@ def review_receipt(
     receipt = ReceiptService(db).review_receipt(
         receipt_id=receipt_id, user_id=current_user.id, payload=payload
     )
-    return ReceiptDetailResponse.model_validate(receipt)
+    return _to_detail(receipt)
 
 
 @router.delete("/{receipt_id}", response_model=MessageResponse)

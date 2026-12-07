@@ -204,15 +204,22 @@ export function ReceiptsPage() {
                     </td>
                     <td className="px-5 py-3.5">{statusBadge(r.processing_status)}</td>
                     <td className="px-5 py-3.5">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                          r.review_status === 'reviewed'
-                            ? 'bg-sky-50 text-sky-700'
-                            : 'bg-slate-100 text-slate-600'
-                        }`}
-                      >
-                        {r.review_status === 'reviewed' ? 'Reviewed' : 'Needs Review'}
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                            r.review_status === 'reviewed'
+                              ? 'bg-sky-50 text-sky-700'
+                              : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          {r.review_status === 'reviewed' ? 'Reviewed' : 'Needs Review'}
+                        </span>
+                        {r.purchase_id && (
+                          <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700">
+                            Converted
+                          </span>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

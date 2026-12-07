@@ -204,12 +204,13 @@ class ReceiptExtractor:
                 qty = cls._parse_decimal(m.group(2)) or Decimal("1.00")
                 total = cls._parse_decimal(m.group(3))
                 if total is not None:
+                    unit_price = (total / qty).quantize(Decimal("0.01")) if qty > 0 else total
                     items.append(
                         {
                             "description": desc,
-                            "quantity": float(qty),
-                            "unit_price": float((total / qty).quantize(Decimal("0.01"))) if qty > 0 else float(total),
-                            "total": float(total),
+                            "quantity": str(qty),
+                            "unit_price": str(unit_price),
+                            "total": str(total),
                         }
                     )
         return items

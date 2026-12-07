@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, FileText, Loader2, Plus, Save, Trash2, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CreditCard, FileText, Loader2, Plus, Save, Trash2, X } from 'lucide-react';
 import { receiptService } from '../../services/receiptService';
+import { purchaseService } from '../../services/purchaseService';
 import type { LineItem, ReceiptReviewPayload } from '../../types';
 
 interface ReceiptDetailModalProps {
@@ -77,6 +78,16 @@ export function ReceiptDetailModal({ receiptId, onClose }: ReceiptDetailModalPro
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['receipts'] });
       onClose();
+    },
+  });
+
+  const convertMutation = useMutation({
+    mutationFn: () => purchaseService.convertFromReceipt(receiptId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['receipt', receiptId] });
+      queryClient.invalidateQueries({ queryKey: ['receipts'] });
+      queryClient.invalidateQueries({ queryKey: ['purchases'] });
+      queryClient.invalidateQueries({ queryKey: ['analytics'] });
     },
   });
 
@@ -197,6 +208,20 @@ export function ReceiptDetailModal({ receiptId, onClose }: ReceiptDetailModalPro
                 <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-700">
                   <CheckCircle2 className="h-4 w-4" />
                   Corrections saved and marked as reviewed.
+                </div>
+              )}
+
+              {convertMutation.isSuccess && (
+                <div className="flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs text-indigo-700">
+                  <CheckCircle2 className="h-4 w-4" />
+                  Purchase created from this receipt.
+                </div>
+              )}
+
+              {convertMutation.isError && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+                  {(convertMutation.error as { response?: { data?: { detail?: string } } })?.response?.data?.detail ||
+                    'Could not create purchase from receipt.'}
                 </div>
               )}
 
@@ -402,7 +427,7 @@ export function ReceiptDetailModal({ receiptId, onClose }: ReceiptDetailModalPro
                 ))}
               </div>
 
-              <div className="flex items-center justify-between pt-4 border-t border-slate-200">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => deleteMutation.mutate()}
@@ -413,14 +438,35 @@ export function ReceiptDetailModal({ receiptId, onClose }: ReceiptDetailModalPro
                   Delete
                 </button>
 
-                <button
-                  type="submit"
-                  disabled={saveMutation.isPending}
-                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
-                >
-                  <Save className="h-4 w-4" />
-                  {saveMutation.isPending ? 'Saving...' : 'Save Corrections'}
-                </button>
+                <div className="flex items-center gap-2">
+                  {receipt.purchase_id ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700">
+                      <CheckCircle2 className="h-4 w-4" /> Converted (#{receipt.purchase_id})
+                    </span>
+                  ) : (
+                    receipt.processing_status === 'completed' &&
+                    receipt.review_status === 'reviewed' && (
+                      <button
+                        type="button"
+                        onClick={() => convertMutation.mutate()}
+                        disabled={convertMutation.isPending}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+                      >
+                        <CreditCard className="h-4 w-4" />
+                        {convertMutation.isPending ? 'Creating...' : 'Create Purchase'}
+                      </button>
+                    )
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={saveMutation.isPending}
+                    className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                  >
+                    <Save className="h-4 w-4" />
+                    {saveMutation.isPending ? 'Saving...' : 'Save Corrections'}
+                  </button>
+                </div>
               </div>
             </form>
           </div>
