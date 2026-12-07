@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, FileText, Loader2, Save, Trash2, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, FileText, Loader2, Plus, Save, Trash2, X } from 'lucide-react';
 import { receiptService } from '../../services/receiptService';
-import type { ReceiptReviewPayload } from '../../types';
+import type { LineItem, ReceiptReviewPayload } from '../../types';
 
 interface ReceiptDetailModalProps {
   receiptId: number;
@@ -24,6 +24,7 @@ export function ReceiptDetailModal({ receiptId, onClose }: ReceiptDetailModalPro
   });
 
   const [form, setForm] = useState<ReceiptReviewPayload>({});
+  const [lineItems, setLineItems] = useState<LineItem[]>([]);
 
   useEffect(() => {
     if (receipt) {
@@ -32,6 +33,7 @@ export function ReceiptDetailModal({ receiptId, onClose }: ReceiptDetailModalPro
         merchant_address: receipt.merchant_address ?? '',
         merchant_phone: receipt.merchant_phone ?? '',
         receipt_date: receipt.receipt_date ?? '',
+        receipt_time: receipt.receipt_time ?? '',
         invoice_number: receipt.invoice_number ?? '',
         subtotal: receipt.subtotal ?? '',
         tax_amount: receipt.tax_amount ?? '',
@@ -40,6 +42,7 @@ export function ReceiptDetailModal({ receiptId, onClose }: ReceiptDetailModalPro
         currency: receipt.currency ?? '',
         payment_method: receipt.payment_method ?? '',
       });
+      setLineItems(receipt.extracted_line_items ?? []);
     }
   }, [receipt]);
 
@@ -85,6 +88,7 @@ export function ReceiptDetailModal({ receiptId, onClose }: ReceiptDetailModalPro
       merchant_address: form.merchant_address || null,
       merchant_phone: form.merchant_phone || null,
       receipt_date: form.receipt_date || null,
+      receipt_time: form.receipt_time || null,
       invoice_number: form.invoice_number || null,
       subtotal: form.subtotal || null,
       tax_amount: form.tax_amount || null,
@@ -92,6 +96,7 @@ export function ReceiptDetailModal({ receiptId, onClose }: ReceiptDetailModalPro
       total_amount: form.total_amount || null,
       currency: form.currency || null,
       payment_method: form.payment_method || null,
+      extracted_line_items: lineItems.filter((item) => item.description.trim().length > 0),
       review_status: 'reviewed',
     });
   };
@@ -223,6 +228,37 @@ export function ReceiptDetailModal({ receiptId, onClose }: ReceiptDetailModalPro
                 </div>
 
                 <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Receipt Time</label>
+                  <input
+                    type="time"
+                    step="1"
+                    value={form.receipt_time ?? ''}
+                    onChange={(e) => setForm({ ...form, receipt_time: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Merchant Phone</label>
+                  <input
+                    type="text"
+                    value={form.merchant_phone ?? ''}
+                    onChange={(e) => setForm({ ...form, merchant_phone: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Merchant Address</label>
+                  <input
+                    type="text"
+                    value={form.merchant_address ?? ''}
+                    onChange={(e) => setForm({ ...form, merchant_address: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
+
+                <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">Invoice Number</label>
                   <input
                     type="text"
@@ -300,6 +336,70 @@ export function ReceiptDetailModal({ receiptId, onClose }: ReceiptDetailModalPro
                     className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold focus:border-emerald-500 focus:outline-none"
                   />
                 </div>
+              </div>
+
+              {/* Editable Line Items */}
+              <div className="space-y-2 pt-2 border-t border-slate-100">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Line Items
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLineItems([...lineItems, { description: '', quantity: 1, unit_price: null, total: null }])
+                    }
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 hover:text-emerald-700"
+                  >
+                    <Plus className="h-3.5 w-3.5" /> Add Item
+                  </button>
+                </div>
+                {lineItems.map((item, idx) => (
+                  <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+                    <input
+                      type="text"
+                      placeholder="Description"
+                      value={item.description}
+                      onChange={(e) => {
+                        const next = [...lineItems];
+                        next[idx] = { ...next[idx], description: e.target.value };
+                        setLineItems(next);
+                      }}
+                      className="col-span-6 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                    />
+                    <input
+                      type="number"
+                      step="0.01"
+                      placeholder="Qty"
+                      value={item.quantity ?? ''}
+                      onChange={(e) => {
+                        const next = [...lineItems];
+                        next[idx] = { ...next[idx], quantity: e.target.value ? Number(e.target.value) : null };
+                        setLineItems(next);
+                      }}
+                      className="col-span-2 rounded-lg border border-slate-300 px-2 py-1.5 text-xs"
+                    />
+                    <input
+                      type="number"
+                      step="0.01"
+                      placeholder="Total"
+                      value={item.total ?? ''}
+                      onChange={(e) => {
+                        const next = [...lineItems];
+                        next[idx] = { ...next[idx], total: e.target.value ? Number(e.target.value) : null };
+                        setLineItems(next);
+                      }}
+                      className="col-span-3 rounded-lg border border-slate-300 px-2 py-1.5 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setLineItems(lineItems.filter((_, i) => i !== idx))}
+                      className="col-span-1 text-slate-400 hover:text-rose-600"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
               </div>
 
               <div className="flex items-center justify-between pt-4 border-t border-slate-200">

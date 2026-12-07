@@ -62,9 +62,9 @@ class ReceiptService:
             update_data["extracted_line_items"] = [
                 {
                     "description": item["description"],
-                    "quantity": float(item["quantity"]) if item.get("quantity") is not None else 1.0,
-                    "unit_price": float(item["unit_price"]) if item.get("unit_price") is not None else None,
-                    "total": float(item["total"]) if item.get("total") is not None else None,
+                    "quantity": str(item["quantity"]) if item.get("quantity") is not None else "1.00",
+                    "unit_price": str(item["unit_price"]) if item.get("unit_price") is not None else None,
+                    "total": str(item["total"]) if item.get("total") is not None else None,
                 }
                 for item in update_data["extracted_line_items"]
             ]
@@ -72,6 +72,7 @@ class ReceiptService:
         for field, value in update_data.items():
             setattr(receipt, field, value)
 
+        receipt.review_status = payload.review_status or "reviewed"
         self.db.commit()
         self.db.refresh(receipt)
         return receipt

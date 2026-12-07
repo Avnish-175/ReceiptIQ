@@ -7,7 +7,13 @@ from app.core.config import get_settings
 
 settings = get_settings()
 
-ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".pdf"}
+ALLOWED_EXTENSIONS = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".pdf": "application/pdf",
+}
 CHUNK_SIZE = 64 * 1024  # 64 KB
 
 
@@ -43,13 +49,14 @@ class StorageService:
                 detail="Unsupported file format. Allowed: JPG, JPEG, PNG, WEBP, PDF.",
             )
 
+        expected_mime = ALLOWED_EXTENSIONS[ext]
         max_bytes = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
         user_dir = cls.get_receipts_root() / str(user_id)
         user_dir.mkdir(parents=True, exist_ok=True)
 
         stored_filename = f"{uuid.uuid4().hex}{ext}"
         target_path = (user_dir / stored_filename).resolve()
-        if not str(target_path).startswith(str(user_dir.resolve())):
+        if not target_path.is_relative_to(user_dir.resolve()):
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid file path.")
 
         hasher = hashlib.sha256()
@@ -64,10 +71,10 @@ class StorageService:
                         break
                     if total_size == 0:
                         detected = _detect_file_type_from_bytes(chunk[:32])
-                        if detected is None:
+                        if detected is None or detected[1] != expected_mime:
                             raise HTTPException(
                                 status_code=status.HTTP_400_BAD_REQUEST,
-                                detail="File content does not match a supported image or PDF.",
+                                detail="File content does not match the declared file extension.",
                             )
                     total_size += len(chunk)
                     if total_size > max_bytes:
@@ -98,11 +105,24 @@ class StorageService:
         }
 
     @classmethod
-    def delete_file(cls, stored_file_path: str) -> None:
+    def resolve_safe_path(cls, stored_file_path: str) -> Path:
+        """Validate that a stored path is inside the private receipts root and exists."""
+        root = cls.get_receipts_root().resolve()
         try:
             path = Path(stored_file_path).resolve()
-            root = cls.get_receipts_root().resolve()
-            if str(path).startswith(str(root)) and path.is_file():
-                os.remove(path)
-        except OSError:
+        except OSError as exc:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid file path.") from exc
+
+        if not path.is_relative_to(root):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access to file path denied.")
+        if not path.is_file():
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Receipt file not found.")
+        return path
+
+    @classmethod
+    def delete_file(cls, stored_file_path: str) -> None:
+        try:
+            path = cls.resolve_safe_path(stored_file_path)
+            os.remove(path)
+        except (HTTPException, OSError):
             pass

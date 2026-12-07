@@ -1,4 +1,3 @@
-from pathlib import Path
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Query, UploadFile, status
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
@@ -14,6 +13,7 @@ from app.schemas.receipt import (
     ReceiptSummaryResponse,
 )
 from app.services.receipt_service import ReceiptService, process_receipt_background
+from app.services.storage_service import StorageService
 
 router = APIRouter(prefix="/receipts", tags=["Receipts"])
 
@@ -69,7 +69,7 @@ def get_receipt_file(
 ) -> FileResponse:
     """Securely stream the original uploaded receipt file."""
     receipt = ReceiptService(db).get_receipt(receipt_id=receipt_id, user_id=current_user.id)
-    file_path = Path(receipt.stored_file_path)
+    file_path = StorageService.resolve_safe_path(receipt.stored_file_path)
     return FileResponse(
         path=file_path,
         media_type=receipt.mime_type,

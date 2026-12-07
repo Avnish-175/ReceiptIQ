@@ -1,4 +1,5 @@
 import logging
+import threading
 from dataclasses import dataclass
 from typing import Any
 import numpy as np
@@ -16,17 +17,20 @@ class OCRResult:
 
 
 class OCRService:
-    """Lazy-initialized CPU-only RapidOCR service."""
+    """Thread-safe, lazy-initialized CPU-only RapidOCR service."""
 
     _engine: Any = None
+    _lock = threading.Lock()
 
     @classmethod
     def _get_engine(cls) -> Any:
         if cls._engine is None:
-            from rapidocr_onnxruntime import RapidOCR
+            with cls._lock:
+                if cls._engine is None:
+                    from rapidocr_onnxruntime import RapidOCR
 
-            logger.info("Initializing RapidOCR on CPU")
-            cls._engine = RapidOCR()
+                    logger.info("Initializing RapidOCR on CPU")
+                    cls._engine = RapidOCR()
         return cls._engine
 
     @classmethod

@@ -89,11 +89,16 @@ class ReceiptExtractor:
 
     @staticmethod
     def _extract_merchant(lines: list[str]) -> str | None:
-        for line in lines[:5]:
+        skip_keywords = (
+            "receipt", "invoice", "tax", "gstin", "date", "bill", "cash memo",
+            "welcome", "http", "www.", "@", "tel:", "phone", "order",
+        )
+        for line in lines[:6]:
+            lower = line.lower()
             if len(line) >= 3 and not re.match(r"^[\d\W]+$", line):
-                if not any(k in line.lower() for k in ("receipt", "invoice", "tax", "gstin", "date")):
+                if not any(k in lower for k in skip_keywords):
                     return line[:200]
-        return lines[0][:200] if lines else None
+        return None
 
     @classmethod
     def _extract_phone(cls, text: str) -> str | None:
@@ -173,9 +178,9 @@ class ReceiptExtractor:
     @classmethod
     def _extract_amount(cls, lines: list[str], keywords: list[str]) -> Decimal | None:
         amount_re = re.compile(r"([₹$€£]?\s*\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)")
+        kw_pattern = re.compile(r"\b(?:" + "|".join(re.escape(k) for k in keywords) + r")\b", re.I)
         for line in reversed(lines):
-            lower = line.lower()
-            if any(k in lower for k in keywords):
+            if kw_pattern.search(line):
                 matches = amount_re.findall(line)
                 if matches:
                     val = re.sub(r"[₹$€£\s]", "", matches[-1])

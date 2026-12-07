@@ -20,7 +20,9 @@ class PDFExtractor:
 
         page_texts: list[str] = []
         all_regions: list[dict] = []
-        confidences: list[float] = []
+        ocr_confidences: list[float] = []
+        native_pages = 0
+        ocr_pages = 0
 
         try:
             for page_idx in range(doc.page_count):
@@ -28,9 +30,10 @@ class PDFExtractor:
                 native_text = (page.get_text("text") or "").strip()
 
                 if len(native_text) >= cls.MIN_NATIVE_TEXT_CHARS:
+                    native_pages += 1
                     page_texts.append(native_text)
-                    confidences.append(1.0)
                 else:
+                    ocr_pages += 1
                     pix = page.get_pixmap(dpi=cls.RENDER_DPI, colorspace=fitz.csRGB)
                     img_np = np.frombuffer(pix.samples, dtype=np.uint8).reshape(
                         pix.height, pix.width, pix.n
@@ -40,18 +43,23 @@ class PDFExtractor:
                     if ocr_res.text:
                         page_texts.append(ocr_res.text)
                     if ocr_res.confidence is not None:
-                        confidences.append(ocr_res.confidence)
+                        ocr_confidences.append(ocr_res.confidence)
                     for r in ocr_res.regions:
                         r["page"] = page_idx + 1
                         all_regions.append(r)
 
-            avg_conf = round(sum(confidences) / len(confidences), 4) if confidences else None
+            avg_conf = round(sum(ocr_confidences) / len(ocr_confidences), 4) if ocr_confidences else None
+            engine_label = (
+                "pymupdf_native"
+                if ocr_pages == 0
+                else ("rapidocr_cpu" if native_pages == 0 else "pymupdf+rapidocr_cpu")
+            )
             return OCRResult(
                 text="\n\n".join(page_texts).strip(),
                 confidence=avg_conf,
                 regions=all_regions,
                 page_count=doc.page_count,
-                engine="pymupdf+rapidocr_cpu",
+                engine=engine_label,
             )
         finally:
             doc.close()
