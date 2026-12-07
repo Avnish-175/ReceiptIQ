@@ -18,11 +18,17 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorState } from '../components/ui/ErrorState';
 import { LoadingState } from '../components/ui/LoadingState';
 import { analyticsService } from '../services/analyticsService';
+import { settingsService } from '../services/settingsService';
 import { useAuthStore } from '../stores/authStore';
 
 export function DashboardPage() {
   const user = useAuthStore((s) => s.user);
   const [selectedCurrency, setSelectedCurrency] = useState<string>('');
+
+  const { data: userSettings } = useQuery({
+    queryKey: ['settings'],
+    queryFn: () => settingsService.get(),
+  });
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['analytics', 'dashboard', selectedCurrency],
@@ -33,11 +39,12 @@ export function DashboardPage() {
       }),
   });
 
+  const preferredCurrency = userSettings?.currency || 'INR';
   const activeSummary =
-    data?.currency_summaries.find((c) => !selectedCurrency || c.currency === selectedCurrency) ??
+    data?.currency_summaries.find((c) => c.currency === (selectedCurrency || preferredCurrency)) ??
     data?.currency_summaries[0];
 
-  const activeCurrency = activeSummary?.currency || 'USD';
+  const activeCurrency = activeSummary?.currency || preferredCurrency;
   const trendData =
     data?.spending_over_time
       .filter((t) => t.currency === activeCurrency)

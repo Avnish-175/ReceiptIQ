@@ -1,11 +1,13 @@
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from fastapi import HTTPException, status
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.ai.categorization.categorizer import ExpenseCategorizer
 from app.models.purchase import Purchase, PurchaseItem
+from app.models.user_settings import UserSettings
 from app.repositories.category_repository import CategoryRepository
 from app.repositories.purchase_repository import PurchaseRepository
 from app.repositories.receipt_repository import ReceiptRepository
@@ -32,6 +34,18 @@ class PurchaseService:
         self.category_repo = CategoryRepository(db)
         self.receipt_repo = ReceiptRepository(db)
 
+    def _get_user_currency(self, user_id: int) -> str:
+        settings = self.db.scalar(select(UserSettings).where(UserSettings.user_id == user_id))
+        return settings.currency.upper() if settings and settings.currency else "INR"
+
+    def _validate_item_categories(self, category_ids: set[int], user_id: int) -> None:
+        for cat_id in category_ids:
+            if not self.category_repo.get_by_id_for_user(cat_id, user_id):
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail=f"Item category {cat_id} not found.",
+                )
+
     def _resolve_category(
         self,
         *,
@@ -56,6 +70,10 @@ class PurchaseService:
         return (cat.id if cat else None), False
 
     def create_purchase(self, user_id: int, payload: PurchaseCreateRequest) -> Purchase:
+        item_cat_ids = {i.category_id for i in payload.items if i.category_id is not None}
+        if item_cat_ids:
+            self._validate_item_categories(item_cat_ids, user_id)
+
         cat_id, is_manual = self._resolve_category(
             user_id=user_id,
             category_id=payload.category_id,
@@ -63,6 +81,8 @@ class PurchaseService:
             item_descriptions=[i.item_name for i in payload.items],
             notes=payload.notes,
         )
+
+        currency = payload.currency.strip().upper() if payload.currency else self._get_user_currency(user_id)
 
         purchase = Purchase(
             user_id=user_id,
@@ -73,7 +93,7 @@ class PurchaseService:
             tax=payload.tax,
             discount_amount=payload.discount_amount,
             total=payload.total,
-            currency=payload.currency.upper(),
+            currency=currency,
             payment_method=payload.payment_method,
             is_category_manual=is_manual,
             notes=payload.notes,
@@ -136,7 +156,7 @@ class PurchaseService:
             tax=receipt.tax_amount or Decimal("0.00"),
             discount_amount=receipt.discount_amount or Decimal("0.00"),
             total=receipt.total_amount or Decimal("0.00"),
-            currency=(receipt.currency or "USD").upper(),
+            currency=(receipt.currency or self._get_user_currency(user_id)).upper(),
             payment_method=receipt.payment_method,
             is_category_manual=is_manual,
             notes=payload.notes,
@@ -190,6 +210,11 @@ class PurchaseService:
 
         if "currency" in data and data["currency"]:
             data["currency"] = data["currency"].upper()
+
+        if items_data is not None:
+            item_cat_ids = {i["category_id"] for i in items_data if i.get("category_id") is not None}
+            if item_cat_ids:
+                self._validate_item_categories(item_cat_ids, user_id)
 
         for field, value in data.items():
             setattr(purchase, field, value)

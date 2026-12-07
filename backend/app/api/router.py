@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.api.routes import analytics, auth, categories, purchases, receipts, reminders, search, warranties
+from app.api.routes import analytics, auth, categories, purchases, receipts, reminders, search, settings, warranties
 from app.db.session import get_db
 from app.schemas.common import HealthResponse
 
@@ -25,6 +25,7 @@ api_router.include_router(receipts.router)
 api_router.include_router(purchases.router)
 api_router.include_router(categories.router)
 api_router.include_router(analytics.router)
+api_router.include_router(settings.router)
 api_router.include_router(warranties.router)
 api_router.include_router(reminders.router)
 api_router.include_router(search.router)

@@ -1,5 +1,5 @@
 from datetime import date
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_current_user
@@ -21,6 +21,11 @@ def get_analytics_overview(
     db: Session = Depends(get_db),
 ) -> AnalyticsOverviewResponse:
     """Return real PostgreSQL-aggregated spending analytics for the authenticated user."""
+    if date_from and date_to and date_from > date_to:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="date_from cannot be later than date_to.",
+        )
     return AnalyticsService(db).get_overview(
         user_id=current_user.id,
         date_from=date_from,

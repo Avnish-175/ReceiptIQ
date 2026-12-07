@@ -24,7 +24,7 @@ class UserRepository:
         self.db.add(user)
         self.db.flush()
 
-        settings = UserSettings(user_id=user.id, currency="USD")
+        settings = UserSettings(user_id=user.id, currency="INR")
         self.db.add(settings)
         self.db.commit()
         self.db.refresh(user)

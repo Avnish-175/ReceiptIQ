@@ -43,7 +43,7 @@ class PurchaseCreateRequest(BaseModel):
     tax: Decimal = Field(default=Decimal("0.00"), ge=0)
     discount_amount: Decimal = Field(default=Decimal("0.00"), ge=0)
     total: Decimal = Field(..., ge=0)
-    currency: str = Field(default="USD", min_length=1, max_length=10)
+    currency: str | None = Field(default=None, min_length=1, max_length=10)
     payment_method: str | None = Field(default=None, max_length=50)
     category_id: int | None = None
     notes: str | None = None

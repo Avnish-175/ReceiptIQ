@@ -5,6 +5,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorState } from '../components/ui/ErrorState';
 import { LoadingState } from '../components/ui/LoadingState';
 import { purchaseService } from '../services/purchaseService';
+import { settingsService } from '../services/settingsService';
 import type { Purchase, PurchasePayload } from '../types';
 
 export function PurchasesPage() {
@@ -22,6 +23,12 @@ export function PurchasesPage() {
   const [creating, setCreating] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
 
+  const { data: userSettings } = useQuery({
+    queryKey: ['settings'],
+    queryFn: () => settingsService.get(),
+  });
+  const defaultCurrency = userSettings?.currency || 'INR';
+
   const [form, setForm] = useState<PurchasePayload>({
     merchant_name: '',
     purchase_date: new Date().toISOString().slice(0, 10),
@@ -29,7 +36,7 @@ export function PurchasesPage() {
     tax: '0.00',
     discount_amount: '0.00',
     total: '',
-    currency: 'USD',
+    currency: defaultCurrency,
     payment_method: '',
     category_id: null,
     notes: '',
@@ -86,7 +93,7 @@ export function PurchasesPage() {
       tax: '0.00',
       discount_amount: '0.00',
       total: '',
-      currency: 'USD',
+      currency: defaultCurrency,
       payment_method: '',
       category_id: null,
       notes: '',

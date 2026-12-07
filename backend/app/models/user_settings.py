@@ -12,7 +12,7 @@ class UserSettings(Base):
     user_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, unique=True, index=True
     )
-    currency: Mapped[str] = mapped_column(String(3), default="USD", nullable=False)
+    currency: Mapped[str] = mapped_column(String(10), default="INR", nullable=False)
     notification_preferences: Mapped[dict[str, Any]] = mapped_column(
         JSON,
         default=lambda: {"warranty_alerts": True, "return_alerts": True, "weekly_digest": False},

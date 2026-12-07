@@ -1,5 +1,5 @@
 from datetime import date
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_current_user
@@ -59,6 +59,11 @@ def list_purchases(
     db: Session = Depends(get_db),
 ) -> PurchaseListResponse:
     """List purchases with pagination, search, filtering, and sorting."""
+    if date_from and date_to and date_from > date_to:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="date_from cannot be later than date_to.",
+        )
     items, total = PurchaseService(db).list_purchases(
         user_id=current_user.id,
         page=page,

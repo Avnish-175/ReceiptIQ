@@ -17,12 +17,18 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorState } from '../components/ui/ErrorState';
 import { LoadingState } from '../components/ui/LoadingState';
 import { analyticsService } from '../services/analyticsService';
+import { settingsService } from '../services/settingsService';
 
 export function AnalyticsPage() {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [granularity, setGranularity] = useState<'day' | 'week' | 'month'>('month');
   const [currency, setCurrency] = useState('');
+
+  const { data: userSettings } = useQuery({
+    queryKey: ['settings'],
+    queryFn: () => settingsService.get(),
+  });
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['analytics', 'page', dateFrom, dateTo, granularity, currency],
@@ -35,8 +41,12 @@ export function AnalyticsPage() {
       }),
   });
 
+  const preferredCurrency = userSettings?.currency || 'INR';
   const activeCurrency =
-    currency || data?.currency_summaries[0]?.currency || 'USD';
+    currency ||
+    data?.currency_summaries.find((c) => c.currency === preferredCurrency)?.currency ||
+    data?.currency_summaries[0]?.currency ||
+    preferredCurrency;
 
   const trendData =
     data?.spending_over_time
