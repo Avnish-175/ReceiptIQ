@@ -2,7 +2,15 @@
 
 AI-powered receipt and purchase intelligence application built with **FastAPI**, **SQLAlchemy 2.x**, **PostgreSQL 16+**, **React**, **TypeScript**, and **Tailwind CSS**.
 
-## Phase 1 Status
+## Phase 2 Status
+
+Implemented:
+- Secure receipt upload (`JPG`, `JPEG`, `PNG`, `WEBP`, `PDF`, default max `10 MB` via `MAX_UPLOAD_SIZE_MB`) with magic-byte validation and private storage (`backend/storage/receipts/<user_id>/`)
+- CPU-only OCR pipeline using `RapidOCR` (`rapidocr-onnxruntime`), `OpenCV` (`opencv-python-headless`), `Pillow`, and `PyMuPDF`
+- Rule-based structured extraction (merchant, date, time, invoice number, subtotal, tax, discount, total, currency including `INR`/`₹`, payment method including `UPI`, line items)
+- Asynchronous background processing via FastAPI `BackgroundTasks` and `ProcessingJob` lifecycle
+- Receipt review, correction, file streaming, and deletion endpoints (`/api/receipts/*`)
+- Interactive Receipts page with drag-and-drop upload, live status updates, preview, and field correction modal
 
 Implemented:
 - Project structure and modular backend/frontend architecture
