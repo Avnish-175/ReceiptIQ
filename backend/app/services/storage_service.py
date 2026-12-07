@@ -1,10 +1,12 @@
 import hashlib
+import logging
 import os
 import uuid
 from pathlib import Path
 from fastapi import HTTPException, UploadFile, status
 from app.core.config import get_settings
 
+logger = logging.getLogger(__name__)
 settings = get_settings()
 
 ALLOWED_EXTENSIONS = {
@@ -105,24 +107,34 @@ class StorageService:
         }
 
     @classmethod
-    def resolve_safe_path(cls, stored_file_path: str) -> Path:
-        """Validate that a stored path is inside the private receipts root and exists."""
-        root = cls.get_receipts_root().resolve()
+    def resolve_safe_path(
+        cls, stored_file_path: str, user_id: int, require_exists: bool = True
+    ) -> Path:
+        """Validate that a stored path is inside the user's private receipts directory."""
+        user_dir = (cls.get_receipts_root() / str(user_id)).resolve()
         try:
             path = Path(stored_file_path).resolve()
         except OSError as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid file path.") from exc
 
-        if not path.is_relative_to(root):
+        if not path.is_relative_to(user_dir):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access to file path denied.")
-        if not path.is_file():
+        if require_exists and not path.is_file():
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Receipt file not found.")
         return path
 
     @classmethod
-    def delete_file(cls, stored_file_path: str) -> None:
+    def delete_file(cls, stored_file_path: str, user_id: int) -> None:
+        """Safely delete a user's receipt file; idempotent for missing files, raises on OS errors."""
+        path = cls.resolve_safe_path(stored_file_path, user_id=user_id, require_exists=False)
         try:
-            path = cls.resolve_safe_path(stored_file_path)
-            os.remove(path)
-        except (HTTPException, OSError):
-            pass
+            if path.is_file():
+                os.remove(path)
+        except FileNotFoundError:
+            return
+        except OSError as exc:
+            logger.exception("Unexpected error deleting receipt file for user_id=%s", user_id)
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Failed to delete receipt file.",
+            ) from exc

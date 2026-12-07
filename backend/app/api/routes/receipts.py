@@ -69,7 +69,7 @@ def get_receipt_file(
 ) -> FileResponse:
     """Securely stream the original uploaded receipt file."""
     receipt = ReceiptService(db).get_receipt(receipt_id=receipt_id, user_id=current_user.id)
-    file_path = StorageService.resolve_safe_path(receipt.stored_file_path)
+    file_path = StorageService.resolve_safe_path(receipt.stored_file_path, user_id=current_user.id)
     return FileResponse(
         path=file_path,
         media_type=receipt.mime_type,

@@ -28,7 +28,7 @@ class ReceiptService:
 
         existing = self.repo.get_by_hash_for_user(meta["file_hash"], user_id)
         if existing:
-            StorageService.delete_file(meta["stored_file_path"])
+            StorageService.delete_file(meta["stored_file_path"], user_id=user_id)
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="This receipt has already been uploaded.",
@@ -37,7 +37,7 @@ class ReceiptService:
         try:
             return self.repo.create_with_job(user_id=user_id, **meta)
         except Exception as exc:
-            StorageService.delete_file(meta["stored_file_path"])
+            StorageService.delete_file(meta["stored_file_path"], user_id=user_id)
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail="Failed to save receipt record.",
@@ -79,9 +79,8 @@ class ReceiptService:
 
     def delete_receipt(self, receipt_id: int, user_id: int) -> None:
         receipt = self.get_receipt(receipt_id, user_id)
-        file_path = receipt.stored_file_path
+        StorageService.delete_file(receipt.stored_file_path, user_id=user_id)
         self.repo.delete(receipt)
-        StorageService.delete_file(file_path)
 
 
 def process_receipt_background(receipt_id: int, job_id: int) -> None:
