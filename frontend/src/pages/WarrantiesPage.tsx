@@ -216,9 +216,12 @@ export function WarrantiesPage() {
 
   const deleteWarrantyMutation = useMutation({
     mutationFn: (id: number) => warrantyService.remove(id),
-    onSuccess: () => {
+    onSuccess: (_data, deletedId) => {
       queryClient.invalidateQueries({ queryKey: ['warranties'] });
       queryClient.invalidateQueries({ queryKey: ['reminders'] });
+      if (selectedWarrantyId === deletedId) {
+        closeWarrantyDetails();
+      }
       setConfirmDeleteWarrantyId(null);
     },
   });
@@ -824,7 +827,6 @@ export function WarrantiesPage() {
                 <span className="text-slate-500">Merchant</span>
                 <Link
                   to={`/purchases?purchaseId=${viewingWarranty.purchase_id}`}
-                  onClick={closeWarrantyDetails}
                   className="font-semibold text-emerald-600 hover:text-emerald-700"
                 >
                   {viewingWarranty.merchant_name || `Purchase #${viewingWarranty.purchase_id}`}

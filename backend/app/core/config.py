@@ -1,6 +1,6 @@
 from functools import lru_cache
 from typing import List
-from pydantic import computed_field
+from pydantic import computed_field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
@@ -53,6 +53,17 @@ class Settings(BaseSettings):
     @property
     def cors_origins_list(self) -> List[str]:
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+
+    @model_validator(mode="after")
+    def validate_security_settings(self) -> "Settings":
+        if "*" in self.cors_origins_list:
+            raise ValueError("Wildcard '*' is not allowed in CORS_ORIGINS when credentials are enabled.")
+        if self.APP_ENV.lower() == "production":
+            if self.SECRET_KEY == "change-me-in-production" or len(self.SECRET_KEY) < 32:
+                raise ValueError(
+                    "A strong SECRET_KEY (at least 32 characters) must be configured when APP_ENV=production."
+                )
+        return self
 
 
 @lru_cache

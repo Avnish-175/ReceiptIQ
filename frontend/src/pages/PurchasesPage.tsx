@@ -112,12 +112,15 @@ export function PurchasesPage() {
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => purchaseService.remove(id),
-    onSuccess: () => {
+    onSuccess: (_data, deletedId) => {
       queryClient.invalidateQueries({ queryKey: ['purchases'] });
       queryClient.invalidateQueries({ queryKey: ['analytics'] });
       queryClient.invalidateQueries({ queryKey: ['intelligence'] });
       queryClient.invalidateQueries({ queryKey: ['search'] });
       queryClient.invalidateQueries({ queryKey: ['receipts'] });
+      if (selectedPurchaseId === deletedId) {
+        closePurchaseDetail();
+      }
       setConfirmDeleteId(null);
     },
   });

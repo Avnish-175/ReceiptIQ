@@ -432,6 +432,15 @@ export function ReceiptDetailModal({ receiptId, onClose }: ReceiptDetailModalPro
                 ))}
               </div>
 
+              {(saveMutation.isError || convertMutation.isError || deleteMutation.isError) && (
+                <p className="text-xs text-rose-600 pt-2">
+                  {(saveMutation.error as any)?.response?.data?.detail ||
+                    (convertMutation.error as any)?.response?.data?.detail ||
+                    (deleteMutation.error as any)?.response?.data?.detail ||
+                    'Operation failed. Please try again.'}
+                </p>
+              )}
+
               <div className="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-slate-200">
                 {confirmDelete ? (
                   <div className="flex items-center gap-2">
@@ -467,7 +476,6 @@ export function ReceiptDetailModal({ receiptId, onClose }: ReceiptDetailModalPro
                   {receipt.purchase_id ? (
                     <Link
                       to={`/purchases?purchaseId=${receipt.purchase_id}`}
-                      onClick={onClose}
                       className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors"
                     >
                       <CheckCircle2 className="h-4 w-4" /> View Purchase (#{receipt.purchase_id})
