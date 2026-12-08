@@ -208,8 +208,6 @@ class ReminderService:
     def set_completion(self, reminder_id: int, user_id: int, is_completed: bool) -> Reminder:
         reminder = self.get_reminder(reminder_id, user_id)
         reminder.is_completed = is_completed
-        if is_completed and reminder.notification_status == "pending":
-            reminder.notification_status = "dismissed"
         self.db.commit()
         return self.get_reminder(reminder.id, user_id)
 

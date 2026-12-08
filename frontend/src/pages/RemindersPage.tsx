@@ -43,6 +43,28 @@ function ReminderStatusBadge({ status }: { status: ReminderStatus }) {
   );
 }
 
+function NotificationStatusBadge({
+  status,
+}: {
+  status: 'pending' | 'delivered' | 'dismissed';
+}) {
+  const styles = {
+    pending: 'bg-slate-100 text-slate-600 border-slate-200',
+    delivered: 'bg-amber-50 text-amber-700 border-amber-200',
+    dismissed: 'bg-slate-50 text-slate-400 border-slate-200',
+  };
+  const labels = {
+    pending: 'Alert Pending',
+    delivered: 'Alert Delivered',
+    dismissed: 'Alert Dismissed',
+  };
+  return (
+    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${styles[status]}`}>
+      {labels[status]}
+    </span>
+  );
+}
+
 export function RemindersPage() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
@@ -257,15 +279,11 @@ export function RemindersPage() {
                         {r.title}
                       </p>
                       <ReminderStatusBadge status={r.status} />
+                      <NotificationStatusBadge status={r.notification_status} />
                       {r.is_auto_generated && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700">
                           <Sparkles className="h-3 w-3" />
                           Auto ({r.interval_days}d)
-                        </span>
-                      )}
-                      {!r.is_completed && r.notification_status === 'delivered' && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 border border-amber-200">
-                          In-App Alert
                         </span>
                       )}
                     </div>

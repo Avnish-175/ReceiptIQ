@@ -233,13 +233,9 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_table("reminders")
-    op.drop_table("return_policies")
-    op.drop_table("warranties")
-    op.drop_table("purchase_items")
-    op.drop_table("purchases")
-    op.drop_table("processing_jobs")
-    op.drop_table("receipts")
-    op.drop_table("categories")
-    op.drop_table("user_settings")
-    op.drop_table("users")
+    """Non-destructive downgrade.
+
+    This baseline migration can adopt pre-existing Phase 1-3 tables created outside
+    Alembic, so it intentionally leaves baseline tables and user data intact.
+    """
+    pass
