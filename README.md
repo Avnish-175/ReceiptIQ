@@ -2,6 +2,14 @@
 
 AI-powered receipt and purchase intelligence application built with **FastAPI**, **SQLAlchemy 2.x**, **PostgreSQL 16+**, **React**, **TypeScript**, and **Tailwind CSS**.
 
+## Phase 5 Status
+
+Implemented:
+- Unified Global Search (`GET /api/search`) across purchases (merchant, notes, category, payment method, line items) and receipts (merchant, invoice number, address, OCR text, extracted line items) with type, date, amount, and currency filters, relevance ordering, and pagination
+- CPU-only statistical spending anomaly detection (`backend/app/ai/anomaly_detection/detector.py`) using Median and Median Absolute Deviation (MAD) per currency, category, and merchant — no trained ML models, no GPU, and no external AI APIs
+- Spending Intelligence endpoints (`/api/intelligence/overview`, `/api/intelligence/anomalies`, `/api/intelligence/insights`) providing month-over-month changes, category/merchant shifts, recurring pattern detection, highest transactions, and deterministic natural-language summaries
+- Frontend Search page (`/search`), Spending Intelligence page (`/intelligence`), navigation links, and Dashboard AI Spending Insights section
+
 ## Phase 4 Status
 
 Implemented:

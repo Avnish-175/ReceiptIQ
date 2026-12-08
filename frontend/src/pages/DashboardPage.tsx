@@ -13,11 +13,12 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Bell, CreditCard, DollarSign, Receipt, RotateCcw, ShieldCheck, TrendingUp, Upload } from 'lucide-react';
+import { AlertTriangle, Bell, BrainCircuit, CreditCard, DollarSign, Receipt, RotateCcw, ShieldCheck, TrendingUp, Upload } from 'lucide-react';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorState } from '../components/ui/ErrorState';
 import { LoadingState } from '../components/ui/LoadingState';
 import { analyticsService } from '../services/analyticsService';
+import { intelligenceService } from '../services/intelligenceService';
 import { reminderService } from '../services/reminderService';
 import { returnPolicyService } from '../services/returnPolicyService';
 import { settingsService } from '../services/settingsService';
@@ -47,6 +48,11 @@ export function DashboardPage() {
     queryKey: ['reminders', 'dashboard'],
     queryFn: () =>
       reminderService.list({ page: 1, page_size: 4, status: 'upcoming', sort_order: 'asc' }),
+  });
+
+  const { data: intelligence } = useQuery({
+    queryKey: ['intelligence', 'dashboard', selectedCurrency],
+    queryFn: () => intelligenceService.getOverview(selectedCurrency || undefined),
   });
 
   const { data, isLoading, isError, refetch } = useQuery({
@@ -357,6 +363,94 @@ export function DashboardPage() {
                 </div>
               )}
             </div>
+          </div>
+
+          {/* AI Spending Insights */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <BrainCircuit className="h-5 w-5 text-emerald-600" />
+                <h3 className="text-base font-semibold text-slate-900">AI Spending Insights</h3>
+              </div>
+              <Link
+                to="/intelligence"
+                className="text-xs font-semibold text-emerald-600 hover:text-emerald-700"
+              >
+                Explore intelligence
+              </Link>
+            </div>
+
+            {!intelligence || !intelligence.has_sufficient_data ? (
+              <p className="text-xs text-slate-500">
+                {intelligence?.insufficient_data_reason ||
+                  'Record at least 3 purchases to generate CPU-only spending insights and anomaly checks.'}
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Key Changes & Insights
+                  </p>
+                  {intelligence.insights.slice(0, 3).map((ins, i) => (
+                    <div key={`${ins.insight_type}-${i}`} className="rounded-xl bg-slate-50 p-3">
+                      <p className="text-xs font-semibold text-slate-900">{ins.title}</p>
+                      <p className="text-xs text-slate-600 mt-0.5">{ins.summary}</p>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Detected Anomalies
+                  </p>
+                  {intelligence.anomalies.length === 0 ? (
+                    <p className="text-xs text-slate-500">
+                      No unusual spending deviations detected.
+                    </p>
+                  ) : (
+                    intelligence.anomalies.slice(0, 3).map((a, i) => (
+                      <div
+                        key={`${a.anomaly_type}-${i}`}
+                        className="rounded-xl border border-amber-200 bg-amber-50/60 p-3"
+                      >
+                        <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-800">
+                          <AlertTriangle className="h-3.5 w-3.5" />
+                          <span className="capitalize">{a.severity} · {a.currency} {a.observed_amount}</span>
+                        </div>
+                        <p className="text-xs text-slate-700 mt-0.5">{a.explanation}</p>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Top Categories & Merchants
+                  </p>
+                  <div className="rounded-xl bg-slate-50 p-3 space-y-1.5 text-xs">
+                    {intelligence.top_categories.slice(0, 3).map((c) => (
+                      <div key={`${c.category_name}-${c.currency}`} className="flex justify-between">
+                        <span className="text-slate-700">{c.category_name}</span>
+                        <span className="font-semibold text-slate-900">
+                          {c.currency} {c.total}
+                        </span>
+                      </div>
+                    ))}
+                    {intelligence.top_merchants.slice(0, 2).map((m) => (
+                      <div
+                        key={`${m.merchant_name}-${m.currency}`}
+                        className="flex justify-between border-t border-slate-200/70 pt-1"
+                      >
+                        <span className="text-slate-600">{m.merchant_name}</span>
+                        <span className="font-semibold text-slate-900">
+                          {m.currency} {m.total}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </>
       )}

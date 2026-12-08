@@ -9,6 +9,8 @@ import { DashboardPage } from '../pages/DashboardPage';
 import { ReceiptsPage } from '../pages/ReceiptsPage';
 import { PurchasesPage } from '../pages/PurchasesPage';
 import { AnalyticsPage } from '../pages/AnalyticsPage';
+import { IntelligencePage } from '../pages/IntelligencePage';
+import { SearchPage } from '../pages/SearchPage';
 import { WarrantiesPage } from '../pages/WarrantiesPage';
 import { RemindersPage } from '../pages/RemindersPage';
 import { SettingsPage } from '../pages/SettingsPage';
@@ -31,6 +33,8 @@ export function App() {
               <Route path="/receipts" element={<ReceiptsPage />} />
               <Route path="/purchases" element={<PurchasesPage />} />
               <Route path="/analytics" element={<AnalyticsPage />} />
+              <Route path="/intelligence" element={<IntelligencePage />} />
+              <Route path="/search" element={<SearchPage />} />
               <Route path="/warranties" element={<WarrantiesPage />} />
               <Route path="/reminders" element={<RemindersPage />} />
               <Route path="/settings" element={<SettingsPage />} />

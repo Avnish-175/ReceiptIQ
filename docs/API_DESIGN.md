@@ -63,6 +63,11 @@ Base prefix: `/api`
 | `PATCH` | `/api/reminders/{reminder_id}/complete` | Bearer JWT | Mark reminder complete or incomplete |
 | `DELETE` | `/api/reminders/{reminder_id}` | Bearer JWT | Delete reminder |
 
-## Prepared Route Modules (Phase 5+)
+## Search & Spending Intelligence Endpoints (Phase 5)
 
-- `/api/search`
+| Method | Endpoint | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/api/search` | Bearer JWT | Unified paginated search across purchases and receipts (`q`, `type`, `date_from`, `date_to`, `min_amount`, `max_amount`, `currency`, `page`, `page_size`) |
+| `GET` | `/api/intelligence/overview` | Bearer JWT | Combined spending insights, anomalies, category/merchant changes, and recurring patterns (`currency`) |
+| `GET` | `/api/intelligence/anomalies` | Bearer JWT | CPU-only Median/MAD statistical anomaly detection (`currency`) |
+| `GET` | `/api/intelligence/insights` | Bearer JWT | Deterministic spending insights, month-over-month comparisons, and recurring patterns (`currency`) |

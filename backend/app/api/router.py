@@ -6,6 +6,7 @@ from app.api.routes import (
     analytics,
     auth,
     categories,
+    intelligence,
     purchases,
     receipts,
     reminders,
@@ -36,6 +37,7 @@ api_router.include_router(receipts.router)
 api_router.include_router(purchases.router)
 api_router.include_router(categories.router)
 api_router.include_router(analytics.router)
+api_router.include_router(intelligence.router)
 api_router.include_router(settings.router)
 api_router.include_router(warranties.router)
 api_router.include_router(return_policies.router)

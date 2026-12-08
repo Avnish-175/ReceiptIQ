@@ -312,3 +312,118 @@ export interface ReminderUpdatePayload {
   warranty_id?: number | null;
   return_policy_id?: number | null;
 }
+
+export type SearchResultType = 'purchase' | 'receipt';
+
+export interface SearchResultItem {
+  result_type: SearchResultType;
+  id: number;
+  title: string;
+  relevant_date: string | null;
+  amount: string | null;
+  currency: string | null;
+  match_context: string | null;
+  category_name: string | null;
+  category_color: string | null;
+  processing_status: string | null;
+  review_status: string | null;
+  linked_purchase_id: number | null;
+  relevance_score: number;
+}
+
+export interface SearchResponse {
+  query: string;
+  type: 'all' | 'receipts' | 'purchases';
+  items: SearchResultItem[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+export interface AnomalyItem {
+  anomaly_type: string;
+  severity: 'low' | 'medium' | 'high';
+  currency: string;
+  purchase_id: number | null;
+  category_id: number | null;
+  category_name: string | null;
+  merchant_name: string | null;
+  observed_amount: string;
+  baseline_amount: string;
+  deviation_ratio: string;
+  purchase_date: string | null;
+  explanation: string;
+}
+
+export interface AnomaliesResponse {
+  anomalies: AnomalyItem[];
+  total: number;
+  has_sufficient_data: boolean;
+  insufficient_data_reason: string | null;
+  disclaimer: string;
+}
+
+export interface InsightItem {
+  insight_type: string;
+  currency: string;
+  title: string;
+  summary: string;
+  metrics: Record<string, string | number | null>;
+}
+
+export interface MonthChangeItem {
+  currency: string;
+  current_month_total: string;
+  previous_month_total: string;
+  change_amount: string;
+  change_percent: string | null;
+  comparison_note: string;
+}
+
+export interface CategoryChangeItem {
+  category_id: number | null;
+  category_name: string;
+  color: string;
+  currency: string;
+  current_month_total: string;
+  previous_month_total: string;
+  change_amount: string;
+  change_percent: string | null;
+}
+
+export interface MerchantChangeItem {
+  merchant_name: string;
+  currency: string;
+  current_month_total: string;
+  previous_month_total: string;
+  change_amount: string;
+  change_percent: string | null;
+}
+
+export interface RecurringPatternItem {
+  merchant_name: string;
+  currency: string;
+  occurrence_count: number;
+  average_amount: string;
+  average_interval_days: number;
+  last_purchase_date: string;
+}
+
+export interface InsightsResponse {
+  insights: InsightItem[];
+  month_changes: MonthChangeItem[];
+  top_categories: CategorySpendingItem[];
+  top_merchants: MerchantSpendingItem[];
+  category_changes: CategoryChangeItem[];
+  merchant_changes: MerchantChangeItem[];
+  recurring_patterns: RecurringPatternItem[];
+  highest_transactions: Purchase[];
+  has_sufficient_data: boolean;
+  insufficient_data_reason: string | null;
+}
+
+export interface IntelligenceOverviewResponse extends InsightsResponse {
+  currency_summaries: CurrencySummary[];
+  anomalies: AnomalyItem[];
+  disclaimer: string;
+}

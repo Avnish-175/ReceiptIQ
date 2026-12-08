@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   Bell,
+  BrainCircuit,
   CreditCard,
   LayoutDashboard,
   LogOut,
   Menu,
   PieChart,
   Receipt,
+  Search,
   Settings,
   ShieldCheck,
   User as UserIcon,
@@ -17,9 +19,11 @@ import { useAuthStore } from '../../stores/authStore';
 
 const navItems = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/search', label: 'Search', icon: Search },
   { to: '/receipts', label: 'Receipts', icon: Receipt },
   { to: '/purchases', label: 'Purchases', icon: CreditCard },
   { to: '/analytics', label: 'Analytics', icon: PieChart },
+  { to: '/intelligence', label: 'Intelligence', icon: BrainCircuit },
   { to: '/warranties', label: 'Warranties', icon: ShieldCheck },
   { to: '/reminders', label: 'Reminders', icon: Bell },
   { to: '/settings', label: 'Settings', icon: Settings },
