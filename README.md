@@ -59,14 +59,11 @@ GRANT ALL PRIVILEGES ON DATABASE receipt_iq_db TO receiptiq_user;
 
 2. Copy `backend/.env.example` to `backend/.env` and update `DB_PASSWORD` and `SECRET_KEY`.
 
-3. Install backend dependencies and run migrations:
+3. Install backend dependencies, run migrations, and start FastAPI:
 
 ```bash
 cd backend
-python -m venv .venv
-.venv\Scripts\activate
 pip install -r requirements.txt
-alembic revision --autogenerate -m "Initial Phase 1 schema"
 alembic upgrade head
 uvicorn app.main:app --reload
 ```

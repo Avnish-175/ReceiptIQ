@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   BarChart,
@@ -27,6 +27,7 @@ import { useAuthStore } from '../stores/authStore';
 
 export function DashboardPage() {
   const user = useAuthStore((s) => s.user);
+  const navigate = useNavigate();
   const [selectedCurrency, setSelectedCurrency] = useState<string>('');
 
   const { data: userSettings } = useQuery({
@@ -125,7 +126,7 @@ export function DashboardPage() {
           title="No purchases recorded yet"
           description="Upload a receipt or add a manual purchase to see your spending analytics."
           actionLabel="Upload Receipt"
-          onAction={() => (window.location.href = '/receipts')}
+          onAction={() => navigate('/receipts')}
         />
       ) : (
         <>
@@ -239,7 +240,11 @@ export function DashboardPage() {
             </div>
             <div className="divide-y divide-slate-100">
               {data.recent_purchases.map((p) => (
-                <div key={p.id} className="flex items-center justify-between py-3">
+                <Link
+                  key={p.id}
+                  to={`/purchases?purchaseId=${p.id}`}
+                  className="flex items-center justify-between py-3 hover:bg-slate-50 rounded-lg px-1 transition-colors"
+                >
                   <div>
                     <p className="text-sm font-medium text-slate-900">{p.merchant_name}</p>
                     <p className="text-xs text-slate-500">
@@ -249,7 +254,7 @@ export function DashboardPage() {
                   <span className="text-sm font-semibold text-slate-900">
                     {p.currency} {p.total}
                   </span>
-                </div>
+                </Link>
               ))}
             </div>
           </div>
@@ -272,7 +277,7 @@ export function DashboardPage() {
                   {expiringWarranties.items.map((w) => (
                     <Link
                       key={w.id}
-                      to="/warranties"
+                      to={`/warranties?warrantyId=${w.id}`}
                       className="flex items-center justify-between py-2.5 hover:bg-slate-50 rounded-lg px-1 transition-colors"
                     >
                       <div className="min-w-0">
@@ -300,7 +305,7 @@ export function DashboardPage() {
                   <RotateCcw className="h-4 w-4 text-amber-600" />
                   <h3 className="text-base font-semibold text-slate-900">Return Deadlines</h3>
                 </div>
-                <Link to="/warranties" className="text-xs font-semibold text-emerald-600 hover:text-emerald-700">
+                <Link to="/warranties?tab=returns" className="text-xs font-semibold text-emerald-600 hover:text-emerald-700">
                   Manage
                 </Link>
               </div>
@@ -311,7 +316,7 @@ export function DashboardPage() {
                   {upcomingReturns.items.map((rp) => (
                     <Link
                       key={rp.id}
-                      to="/warranties"
+                      to="/warranties?tab=returns"
                       className="flex items-center justify-between py-2.5 hover:bg-slate-50 rounded-lg px-1 transition-colors"
                     >
                       <div className="min-w-0">
@@ -418,6 +423,14 @@ export function DashboardPage() {
                           <span className="capitalize">{a.severity} · {a.currency} {a.observed_amount}</span>
                         </div>
                         <p className="text-xs text-slate-700 mt-0.5">{a.explanation}</p>
+                        {a.purchase_id && (
+                          <Link
+                            to={`/purchases?purchaseId=${a.purchase_id}`}
+                            className="inline-block mt-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800"
+                          >
+                            View Purchase →
+                          </Link>
+                        )}
                       </div>
                     ))
                   )}

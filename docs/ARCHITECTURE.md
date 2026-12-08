@@ -39,8 +39,10 @@ ReceiptIQ follows a layered, modular architecture:
   - Excludes internal storage paths (`stored_file_path`, `stored_filename`) and raw `ocr_metadata` from search responses.
 - **CPU-Only Anomaly Detection (`backend/app/ai/anomaly_detection/detector.py`)**:
   - Uses deterministic statistical baselines (`Decimal`, `statistics.median`, Median Absolute Deviation / modified Z-score) strictly grouped by currency.
-  - Evaluates three signals when sufficient history exists: unusually high individual purchases (`>= 5` purchases), unusual monthly category spending (`>= 4` transactions across `>= 2` prior months), and unusual merchant spending (`>= 3` transactions at the merchant).
+  - Evaluates three signals when sufficient history exists: unusually high individual purchases (`>= 5` purchases), unusual monthly category spending (`>= 4` transactions across `>= 2` prior months, normalized to the same elapsed day-of-month fraction via prorated daily rate so incomplete current months are not compared raw against full prior months), and unusual merchant spending (`>= 3` transactions at the merchant).
   - Does not use trained machine-learning models, vector databases, GPUs, or external AI APIs. Detected anomalies indicate statistical deviations from personal spending history and do **not** constitute proof of fraud.
+- **Record-Level Frontend Navigation**:
+  - `SearchPage`, `DashboardPage`, `IntelligencePage`, `ReceiptsPage`, `WarrantiesPage`, and `RemindersPage` deep-link directly to specific records using URL query parameters (`?purchaseId=`, `?receiptId=`, `?warrantyId=`, `?tab=returns`), preserving selection on refresh and clearing parameters on modal close.
 - **Spending Intelligence (`IntelligenceService`)**:
   - Reuses `AnalyticsService` for currency summaries, top categories, and top merchants, combined with bounded PostgreSQL queries (up to 365 days / 1,000 recent purchases) for category/merchant month-over-month changes, recurring patterns, and highest transactions.
   - Returns explicit `has_sufficient_data=false` states when transaction history is insufficient, and annotates month-to-date comparisons against full prior months.

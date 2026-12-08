@@ -1,3 +1,4 @@
+import calendar
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
@@ -150,20 +151,33 @@ class SpendingAnomalyDetector:
                 if curr_total <= Decimal("0.00"):
                     continue
 
-                prior_monthly: dict[tuple[int, int], Decimal] = {}
+                prior_monthly_prorated: dict[tuple[int, int], Decimal] = {}
                 for s in cat_samples:
                     ym = (s.purchase_date.year, s.purchase_date.month)
                     if ym != curr_ym:
-                        prior_monthly[ym] = prior_monthly.get(ym, Decimal("0.00")) + s.total
+                        prior_monthly_prorated[ym] = (
+                            prior_monthly_prorated.get(ym, Decimal("0.00")) + s.total
+                        )
 
-                if len(prior_monthly) < MIN_CATEGORY_HISTORY_MONTHS:
+                if len(prior_monthly_prorated) < MIN_CATEGORY_HISTORY_MONTHS:
                     continue
 
-                baseline_monthly = _median_decimal(list(prior_monthly.values()))
-                if baseline_monthly <= Decimal("0.00"):
+                days_in_curr_month = calendar.monthrange(today.year, today.month)[1]
+                elapsed_fraction = Decimal(today.day) / Decimal(days_in_curr_month)
+
+                normalized_prior_totals: list[Decimal] = []
+                for (py, pm), full_total in prior_monthly_prorated.items():
+                    days_in_prior = calendar.monthrange(py, pm)[1]
+                    daily_rate = full_total / Decimal(days_in_prior)
+                    normalized_prior_totals.append(
+                        _q2(daily_rate * Decimal(today.day))
+                    )
+
+                baseline_elapsed = _median_decimal(normalized_prior_totals)
+                if baseline_elapsed <= Decimal("0.00"):
                     continue
 
-                ratio = _q2(curr_total / baseline_monthly)
+                ratio = _q2(curr_total / baseline_elapsed)
                 if ratio >= CATEGORY_SPIKE_RATIO_THRESHOLD:
                     key = ("unusual_category_spending", None, cat_id, cat_name, currency)
                     if key not in seen_keys:
@@ -178,12 +192,14 @@ class SpendingAnomalyDetector:
                                 category_name=cat_name,
                                 merchant_name=None,
                                 observed_amount=_q2(curr_total),
-                                baseline_amount=baseline_monthly,
+                                baseline_amount=baseline_elapsed,
                                 deviation_ratio=ratio,
                                 purchase_date=today,
                                 explanation=(
-                                    f"This month's spending in {cat_name} ({currency} {_q2(curr_total)}) "
-                                    f"is {ratio}x your historical monthly median ({currency} {baseline_monthly})."
+                                    f"Month-to-date spending in {cat_name} (days 1–{today.day}: "
+                                    f"{currency} {_q2(curr_total)}) is {ratio}x your prorated historical "
+                                    f"pace ({currency} {baseline_elapsed} over {today.day} days, "
+                                    f"{int((elapsed_fraction * 100).quantize(Decimal('1')))}% of month elapsed)."
                                 ),
                             )
                         )

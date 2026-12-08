@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, BrainCircuit, Repeat, TrendingUp } from 'lucide-react';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -101,6 +102,14 @@ export function IntelligencePage() {
                         )}
                       </div>
                       <p className="text-sm text-slate-800">{a.explanation}</p>
+                      {a.purchase_id && (
+                        <Link
+                          to={`/purchases?purchaseId=${a.purchase_id}`}
+                          className="inline-block text-xs font-semibold text-emerald-600 hover:text-emerald-700"
+                        >
+                          View Purchase →
+                        </Link>
+                      )}
                     </div>
                     <div className="text-right shrink-0">
                       <p className="text-sm font-semibold text-slate-900">
@@ -207,7 +216,11 @@ export function IntelligencePage() {
               <h3 className="text-base font-semibold text-slate-900">Highest Transactions</h3>
               <div className="divide-y divide-slate-100 text-sm">
                 {data.highest_transactions.map((p) => (
-                  <div key={p.id} className="py-2.5 flex items-center justify-between">
+                  <Link
+                    key={p.id}
+                    to={`/purchases?purchaseId=${p.id}`}
+                    className="py-2.5 flex items-center justify-between hover:bg-slate-50 rounded-lg px-1 transition-colors"
+                  >
                     <div>
                       <p className="font-medium text-slate-900">{p.merchant_name}</p>
                       <p className="text-xs text-slate-500">
@@ -217,7 +230,7 @@ export function IntelligencePage() {
                     <span className="font-semibold text-slate-900">
                       {p.currency} {p.total}
                     </span>
-                  </div>
+                  </Link>
                 ))}
               </div>
             </div>

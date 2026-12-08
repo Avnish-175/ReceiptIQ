@@ -1,4 +1,5 @@
 import { useRef, useState, type DragEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Clock, FileUp, Receipt as ReceiptIcon, XCircle } from 'lucide-react';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -17,7 +18,22 @@ export function ReceiptsPage() {
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawReceiptId = searchParams.get('receiptId');
+  const parsedReceiptId = rawReceiptId ? Number(rawReceiptId) : NaN;
+  const selectedId = Number.isInteger(parsedReceiptId) && parsedReceiptId > 0 ? parsedReceiptId : null;
+
+  const openReceipt = (id: number) => {
+    const next = new URLSearchParams(searchParams);
+    next.set('receiptId', String(id));
+    setSearchParams(next);
+  };
+
+  const closeReceipt = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('receiptId');
+    setSearchParams(next, { replace: true });
+  };
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['receipts'],
@@ -187,7 +203,7 @@ export function ReceiptsPage() {
                 {data.items.map((r) => (
                   <tr
                     key={r.id}
-                    onClick={() => setSelectedId(r.id)}
+                    onClick={() => openReceipt(r.id)}
                     className="cursor-pointer hover:bg-slate-50 transition-colors"
                   >
                     <td className="px-5 py-3.5">
@@ -230,7 +246,7 @@ export function ReceiptsPage() {
       )}
 
       {selectedId !== null && (
-        <ReceiptDetailModal receiptId={selectedId} onClose={() => setSelectedId(null)} />
+        <ReceiptDetailModal receiptId={selectedId} onClose={closeReceipt} />
       )}
     </div>
   );

@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, CreditCard, FileText, Loader2, Plus, Save, Trash2, X } from 'lucide-react';
 import { receiptService } from '../../services/receiptService';
@@ -14,6 +15,7 @@ export function ReceiptDetailModal({ receiptId, onClose }: ReceiptDetailModalPro
   const queryClient = useQueryClient();
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [showRawOcr, setShowRawOcr] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const { data: receipt, isLoading, isError } = useQuery({
     queryKey: ['receipt', receiptId],
@@ -77,6 +79,7 @@ export function ReceiptDetailModal({ receiptId, onClose }: ReceiptDetailModalPro
     mutationFn: () => receiptService.remove(receiptId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['receipts'] });
+      queryClient.invalidateQueries({ queryKey: ['search'] });
       onClose();
     },
   });
@@ -88,6 +91,8 @@ export function ReceiptDetailModal({ receiptId, onClose }: ReceiptDetailModalPro
       queryClient.invalidateQueries({ queryKey: ['receipts'] });
       queryClient.invalidateQueries({ queryKey: ['purchases'] });
       queryClient.invalidateQueries({ queryKey: ['analytics'] });
+      queryClient.invalidateQueries({ queryKey: ['intelligence'] });
+      queryClient.invalidateQueries({ queryKey: ['search'] });
     },
   });
 
@@ -428,21 +433,45 @@ export function ReceiptDetailModal({ receiptId, onClose }: ReceiptDetailModalPro
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-slate-200">
-                <button
-                  type="button"
-                  onClick={() => deleteMutation.mutate()}
-                  disabled={deleteMutation.isPending}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 px-3.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50"
-                >
-                  <Trash2 className="h-4 w-4" />
-                  Delete
-                </button>
+                {confirmDelete ? (
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-medium text-rose-600">Delete receipt?</span>
+                    <button
+                      type="button"
+                      onClick={() => deleteMutation.mutate()}
+                      disabled={deleteMutation.isPending}
+                      className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700"
+                    >
+                      {deleteMutation.isPending ? 'Deleting...' : 'Confirm'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(false)}
+                      className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(true)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 px-3.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    Delete
+                  </button>
+                )}
 
                 <div className="flex items-center gap-2">
                   {receipt.purchase_id ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700">
-                      <CheckCircle2 className="h-4 w-4" /> Converted (#{receipt.purchase_id})
-                    </span>
+                    <Link
+                      to={`/purchases?purchaseId=${receipt.purchase_id}`}
+                      onClick={onClose}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors"
+                    >
+                      <CheckCircle2 className="h-4 w-4" /> View Purchase (#{receipt.purchase_id})
+                    </Link>
                   ) : (
                     receipt.processing_status === 'completed' &&
                     receipt.review_status === 'reviewed' && (

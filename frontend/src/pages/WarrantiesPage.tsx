@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CalendarClock,
@@ -74,7 +75,35 @@ function ReturnStatusBadge({ status }: { status: ReturnPolicyStatus }) {
 
 export function WarrantiesPage() {
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<ActiveTab>('warranties');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab: ActiveTab = searchParams.get('tab') === 'returns' ? 'returns' : 'warranties';
+  const rawWarrantyId = searchParams.get('warrantyId');
+  const parsedWarrantyId = rawWarrantyId ? Number(rawWarrantyId) : NaN;
+  const selectedWarrantyId =
+    Number.isInteger(parsedWarrantyId) && parsedWarrantyId > 0 ? parsedWarrantyId : null;
+
+  const setActiveTab = (tab: ActiveTab) => {
+    const next = new URLSearchParams(searchParams);
+    if (tab === 'returns') {
+      next.set('tab', 'returns');
+    } else {
+      next.delete('tab');
+    }
+    next.delete('warrantyId');
+    setSearchParams(next, { replace: true });
+  };
+
+  const openWarrantyDetails = (id: number) => {
+    const next = new URLSearchParams(searchParams);
+    next.set('warrantyId', String(id));
+    setSearchParams(next);
+  };
+
+  const closeWarrantyDetails = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('warrantyId');
+    setSearchParams(next, { replace: true });
+  };
 
   // Warranties state
   const [wPage, setWPage] = useState(1);
@@ -82,7 +111,6 @@ export function WarrantiesPage() {
   const [wSearch, setWSearch] = useState('');
   const [wModalOpen, setWModalOpen] = useState(false);
   const [editingWarranty, setEditingWarranty] = useState<Warranty | null>(null);
-  const [viewingWarranty, setViewingWarranty] = useState<Warranty | null>(null);
   const [confirmDeleteWarrantyId, setConfirmDeleteWarrantyId] = useState<number | null>(null);
   const [wFormError, setWFormError] = useState<string | null>(null);
 
@@ -126,6 +154,20 @@ export function WarrantiesPage() {
         search: wSearch || undefined,
       }),
   });
+
+  const cachedWarranty =
+    selectedWarrantyId !== null
+      ? warrantiesQuery.data?.items.find((w) => w.id === selectedWarrantyId) ?? null
+      : null;
+
+  const selectedWarrantyQuery = useQuery({
+    queryKey: ['warranty', selectedWarrantyId],
+    queryFn: () => warrantyService.getById(selectedWarrantyId!),
+    enabled: selectedWarrantyId !== null && cachedWarranty === null,
+    retry: false,
+  });
+
+  const viewingWarranty = cachedWarranty ?? selectedWarrantyQuery.data ?? null;
 
   const returnsQuery = useQuery({
     queryKey: ['return-policies', rPage, rStatus, rSearch],
@@ -429,7 +471,7 @@ export function WarrantiesPage() {
                           <td className="px-5 py-3.5 text-right space-x-3">
                             <button
                               type="button"
-                              onClick={() => setViewingWarranty(w)}
+                              onClick={() => openWarrantyDetails(w.id)}
                               className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900"
                             >
                               <Eye className="h-3.5 w-3.5" />
@@ -771,7 +813,7 @@ export function WarrantiesPage() {
               <h3 className="text-lg font-bold text-slate-900">Warranty Details</h3>
               <button
                 type="button"
-                onClick={() => setViewingWarranty(null)}
+                onClick={closeWarrantyDetails}
                 className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
               >
                 <X className="h-5 w-5" />
@@ -780,9 +822,13 @@ export function WarrantiesPage() {
             <div className="space-y-2.5 text-sm">
               <div className="flex justify-between">
                 <span className="text-slate-500">Merchant</span>
-                <span className="font-semibold text-slate-900">
+                <Link
+                  to={`/purchases?purchaseId=${viewingWarranty.purchase_id}`}
+                  onClick={closeWarrantyDetails}
+                  className="font-semibold text-emerald-600 hover:text-emerald-700"
+                >
                   {viewingWarranty.merchant_name || `Purchase #${viewingWarranty.purchase_id}`}
-                </span>
+                </Link>
               </div>
               {viewingWarranty.item_name && (
                 <div className="flex justify-between">

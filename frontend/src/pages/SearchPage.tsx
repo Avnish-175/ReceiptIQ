@@ -215,7 +215,11 @@ export function SearchPage() {
                 key={`${item.result_type}-${item.id}`}
                 type="button"
                 onClick={() =>
-                  navigate(item.result_type === 'purchase' ? '/purchases' : '/receipts')
+                  navigate(
+                    item.result_type === 'purchase'
+                      ? `/purchases?purchaseId=${item.id}`
+                      : `/receipts?receiptId=${item.id}`
+                  )
                 }
                 className="w-full text-left flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 hover:bg-slate-50 transition-colors"
               >

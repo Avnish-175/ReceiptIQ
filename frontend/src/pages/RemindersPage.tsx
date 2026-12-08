@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Bell,
@@ -288,10 +289,33 @@ export function RemindersPage() {
                       )}
                     </div>
                     {r.description && <p className="text-xs text-slate-600">{r.description}</p>}
-                    <p className="text-xs text-slate-500">
-                      Due: {new Date(r.reminder_date).toLocaleString()}
-                      {r.merchant_name ? ` · ${r.merchant_name}` : ''}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                      <span>Due: {new Date(r.reminder_date).toLocaleString()}</span>
+                      {r.purchase_id && (
+                        <Link
+                          to={`/purchases?purchaseId=${r.purchase_id}`}
+                          className="font-medium text-emerald-600 hover:text-emerald-700"
+                        >
+                          · {r.merchant_name || `Purchase #${r.purchase_id}`}
+                        </Link>
+                      )}
+                      {r.warranty_id && (
+                        <Link
+                          to={`/warranties?warrantyId=${r.warranty_id}`}
+                          className="font-medium text-indigo-600 hover:text-indigo-700"
+                        >
+                          · View Warranty
+                        </Link>
+                      )}
+                      {r.return_policy_id && (
+                        <Link
+                          to="/warranties?tab=returns"
+                          className="font-medium text-amber-600 hover:text-amber-700"
+                        >
+                          · View Return Policy
+                        </Link>
+                      )}
+                    </div>
                   </div>
                 </div>
 

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CreditCard, Eye, Plus, Search, Trash2, X } from 'lucide-react';
 import { PurchaseDetailModal } from '../components/purchases/PurchaseDetailModal';
@@ -20,10 +21,27 @@ export function PurchasesPage() {
   const [sortBy, setSortBy] = useState<'purchase_date' | 'total'>('purchase_date');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawPurchaseId = searchParams.get('purchaseId');
+  const parsedPurchaseId = rawPurchaseId ? Number(rawPurchaseId) : NaN;
+  const selectedPurchaseId =
+    Number.isInteger(parsedPurchaseId) && parsedPurchaseId > 0 ? parsedPurchaseId : null;
+
   const [editing, setEditing] = useState<Purchase | null>(null);
-  const [viewing, setViewing] = useState<Purchase | null>(null);
   const [creating, setCreating] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+
+  const openPurchaseDetail = (id: number) => {
+    const next = new URLSearchParams(searchParams);
+    next.set('purchaseId', String(id));
+    setSearchParams(next);
+  };
+
+  const closePurchaseDetail = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('purchaseId');
+    setSearchParams(next, { replace: true });
+  };
 
   const { data: userSettings } = useQuery({
     queryKey: ['settings'],
@@ -64,6 +82,20 @@ export function PurchasesPage() {
         sort_order: sortOrder,
       }),
   });
+
+  const cachedSelectedPurchase =
+    selectedPurchaseId !== null
+      ? data?.items.find((item) => item.id === selectedPurchaseId) ?? null
+      : null;
+
+  const selectedPurchaseQuery = useQuery({
+    queryKey: ['purchase', selectedPurchaseId],
+    queryFn: () => purchaseService.getById(selectedPurchaseId!),
+    enabled: selectedPurchaseId !== null && cachedSelectedPurchase === null,
+    retry: false,
+  });
+
+  const viewing = cachedSelectedPurchase ?? selectedPurchaseQuery.data ?? null;
 
   const saveMutation = useMutation({
     mutationFn: (payload: PurchasePayload) =>
@@ -292,7 +324,7 @@ export function PurchasesPage() {
                       <td className="px-5 py-3.5 text-right space-x-2">
                         <button
                           type="button"
-                          onClick={() => setViewing(p)}
+                          onClick={() => openPurchaseDetail(p.id)}
                           className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900"
                         >
                           <Eye className="h-3.5 w-3.5" />
@@ -477,8 +509,28 @@ export function PurchasesPage() {
       )}
 
       {/* Purchase Details Modal */}
+      {selectedPurchaseId !== null && selectedPurchaseQuery.isError && !viewing && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl space-y-4">
+            <h3 className="text-base font-bold text-slate-900">Purchase Not Found</h3>
+            <p className="text-sm text-slate-600">
+              This purchase record could not be loaded or may have been deleted.
+            </p>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={closePurchaseDetail}
+                className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {viewing && (
-        <PurchaseDetailModal purchase={viewing} onClose={() => setViewing(null)} />
+        <PurchaseDetailModal purchase={viewing} onClose={closePurchaseDetail} />
       )}
 
       {/* Delete Confirmation */}
