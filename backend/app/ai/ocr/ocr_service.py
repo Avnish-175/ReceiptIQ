@@ -27,27 +27,58 @@ class OCRService:
         if cls._engine is None:
             with cls._lock:
                 if cls._engine is None:
-                    from rapidocr_onnxruntime import RapidOCR
+                    try:
+                        from rapidocr import RapidOCR
+                    except ImportError:
+                        from rapidocr_onnxruntime import RapidOCR
 
                     logger.info("Initializing RapidOCR on CPU")
                     cls._engine = RapidOCR()
         return cls._engine
 
     @classmethod
+    def _iter_items(cls, raw_output: Any) -> list[tuple[Any, str, float]]:
+        """Normalize output across rapidocr (>=3.x) and rapidocr_onnxruntime (1.x)."""
+        if raw_output is None:
+            return []
+
+        if isinstance(raw_output, tuple):
+            items = raw_output[0] or []
+            return [
+                (item[0], str(item[1]).strip(), float(item[2]))
+                for item in items
+                if len(item) >= 3
+            ]
+
+        txts = getattr(raw_output, "txts", None)
+        if not txts:
+            return []
+        scores = getattr(raw_output, "scores", None) or ()
+        boxes = getattr(raw_output, "boxes", None)
+        normalized: list[tuple[Any, str, float]] = []
+        for idx, raw_text in enumerate(txts):
+            text = str(raw_text).strip()
+            score = float(scores[idx]) if idx < len(scores) else 0.0
+            box = boxes[idx] if boxes is not None and idx < len(boxes) else None
+            if hasattr(box, "tolist"):
+                box = box.tolist()
+            normalized.append((box, text, score))
+        return normalized
+
+    @classmethod
     def run_on_image_array(cls, image: np.ndarray) -> OCRResult:
         engine = cls._get_engine()
-        result, _ = engine(image)
+        raw_output = engine(image)
+        items = cls._iter_items(raw_output)
 
-        if not result:
+        if not items:
             return OCRResult(text="", confidence=None, regions=[], page_count=1)
 
         lines: list[str] = []
         confidences: list[float] = []
         regions: list[dict[str, Any]] = []
 
-        for item in result:
-            # RapidOCR returns [box, text, score]
-            box, text, score = item[0], str(item[1]).strip(), float(item[2])
+        for box, text, score in items:
             if text:
                 lines.append(text)
                 confidences.append(score)
