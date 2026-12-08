@@ -42,11 +42,27 @@ Base prefix: `/api`
 | `GET` | `/api/analytics/overview` | Bearer JWT | Currency-grouped PostgreSQL spending analytics |
 | `GET` | `/api/analytics/summary` | Bearer JWT | Alias for analytics overview |
 
-## Prepared Route Modules (Phase 4+)
+## Warranty, Return Policy & Reminder Endpoints (Phase 4)
 
-- `/api/receipts`
-- `/api/purchases`
-- `/api/analytics`
-- `/api/warranties`
-- `/api/reminders`
+| Method | Endpoint | Auth | Description |
+| --- | --- | --- | --- |
+| `POST` | `/api/warranties` | Bearer JWT | Create warranty (calculates `end_date` or `duration_months`) and sync auto-reminders |
+| `GET` | `/api/warranties` | Bearer JWT | List warranties with `status` (`all`, `active`, `expiring_soon`, `expired`), `search`, `purchase_id`, pagination |
+| `GET` | `/api/warranties/{warranty_id}` | Bearer JWT | Get warranty details |
+| `PATCH` | `/api/warranties/{warranty_id}` | Bearer JWT | Update warranty and synchronize auto-reminders |
+| `DELETE` | `/api/warranties/{warranty_id}` | Bearer JWT | Delete warranty and its auto-generated reminders |
+| `POST` | `/api/return-policies` | Bearer JWT | Create return policy and sync auto-reminders |
+| `GET` | `/api/return-policies` | Bearer JWT | List return policies with `status` (`all`, `upcoming`, `expired`), `search`, `purchase_id`, pagination |
+| `GET` | `/api/return-policies/{policy_id}` | Bearer JWT | Get return policy details |
+| `PATCH` | `/api/return-policies/{policy_id}` | Bearer JWT | Update return policy and synchronize auto-reminders |
+| `DELETE` | `/api/return-policies/{policy_id}` | Bearer JWT | Delete return policy and its auto-generated reminders |
+| `POST` | `/api/reminders` | Bearer JWT | Create manual reminder (optional `purchase_id`, `warranty_id`, `return_policy_id`) |
+| `GET` | `/api/reminders` | Bearer JWT | List reminders with `status` (`all`, `pending`, `completed`, `overdue`, `upcoming`), `sort_order`, link filters, pagination |
+| `GET` | `/api/reminders/{reminder_id}` | Bearer JWT | Get reminder details |
+| `PATCH` | `/api/reminders/{reminder_id}` | Bearer JWT | Update reminder |
+| `PATCH` | `/api/reminders/{reminder_id}/complete` | Bearer JWT | Mark reminder complete or incomplete |
+| `DELETE` | `/api/reminders/{reminder_id}` | Bearer JWT | Delete reminder |
+
+## Prepared Route Modules (Phase 5+)
+
 - `/api/search`

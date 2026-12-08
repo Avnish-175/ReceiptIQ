@@ -2,6 +2,16 @@
 
 AI-powered receipt and purchase intelligence application built with **FastAPI**, **SQLAlchemy 2.x**, **PostgreSQL 16+**, **React**, **TypeScript**, and **Tailwind CSS**.
 
+## Phase 4 Status
+
+Implemented:
+- Warranty management CRUD (`/api/warranties/*`) with purchase & optional item linking, duration/end-date calculation, status filtering (`active`, `expiring_soon`, `expired`), merchant/item search, and pagination
+- Return policy tracking CRUD (`/api/return-policies/*`) with deadline validation, remaining days, status filtering (`upcoming`, `expired`), search, and pagination
+- Reminder management CRUD (`/api/reminders/*`) with completion toggling (`PATCH /api/reminders/{reminder_id}/complete`), status filtering (`pending`, `completed`, `overdue`, `upcoming`), date sorting, and optional purchase/warranty/return-policy links
+- Automatic reminder generation and synchronization (30, 7, and 1 day before deadline) respecting `UserSettings.notification_preferences` (`warranty_alerts`, `return_alerts`), preventing duplicates via partial unique indexes, and preserving manual reminders
+- Frontend Warranties & Returns page, Reminders page, Settings notification toggles, Purchase details integration, and Dashboard upcoming widgets
+- Alembic migration script `backend/migrations/versions/0004_phase4_warranty_return_reminder_fields.py` (run `alembic upgrade head` against your PostgreSQL database before starting the backend)
+
 ## Phase 3 Status
 
 Implemented:

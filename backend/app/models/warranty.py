@@ -17,6 +17,9 @@ class Warranty(Base):
     purchase_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("purchases.id", ondelete="CASCADE"), nullable=False, index=True
     )
+    purchase_item_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("purchase_items.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     start_date: Mapped[date] = mapped_column(Date, nullable=False)
     end_date: Mapped[date] = mapped_column(Date, nullable=False)
     duration_months: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -24,6 +27,8 @@ class Warranty(Base):
 
     user = relationship("User", back_populates="warranties")
     purchase = relationship("Purchase", back_populates="warranties")
+    purchase_item = relationship("PurchaseItem", back_populates="warranties")
+    reminders = relationship("Reminder", back_populates="warranty", cascade="all, delete-orphan")
 
 
 class ReturnPolicy(Base):
@@ -44,3 +49,4 @@ class ReturnPolicy(Base):
 
     user = relationship("User", back_populates="return_policies")
     purchase = relationship("Purchase", back_populates="return_policies")
+    reminders = relationship("Reminder", back_populates="return_policy", cascade="all, delete-orphan")

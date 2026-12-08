@@ -13,12 +13,15 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { CreditCard, DollarSign, Receipt, TrendingUp, Upload } from 'lucide-react';
+import { Bell, CreditCard, DollarSign, Receipt, RotateCcw, ShieldCheck, TrendingUp, Upload } from 'lucide-react';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorState } from '../components/ui/ErrorState';
 import { LoadingState } from '../components/ui/LoadingState';
 import { analyticsService } from '../services/analyticsService';
+import { reminderService } from '../services/reminderService';
+import { returnPolicyService } from '../services/returnPolicyService';
 import { settingsService } from '../services/settingsService';
+import { warrantyService } from '../services/warrantyService';
 import { useAuthStore } from '../stores/authStore';
 
 export function DashboardPage() {
@@ -28,6 +31,22 @@ export function DashboardPage() {
   const { data: userSettings } = useQuery({
     queryKey: ['settings'],
     queryFn: () => settingsService.get(),
+  });
+
+  const { data: expiringWarranties } = useQuery({
+    queryKey: ['warranties', 'dashboard'],
+    queryFn: () => warrantyService.list({ page: 1, page_size: 4, status: 'active' }),
+  });
+
+  const { data: upcomingReturns } = useQuery({
+    queryKey: ['return-policies', 'dashboard'],
+    queryFn: () => returnPolicyService.list({ page: 1, page_size: 4, status: 'upcoming' }),
+  });
+
+  const { data: upcomingReminders } = useQuery({
+    queryKey: ['reminders', 'dashboard'],
+    queryFn: () =>
+      reminderService.list({ page: 1, page_size: 4, status: 'upcoming', sort_order: 'asc' }),
   });
 
   const { data, isLoading, isError, refetch } = useQuery({
@@ -226,6 +245,117 @@ export function DashboardPage() {
                   </span>
                 </div>
               ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="rounded-2xl border border-slate-200 bg-white p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                  <h3 className="text-base font-semibold text-slate-900">Upcoming Warranties</h3>
+                </div>
+                <Link to="/warranties" className="text-xs font-semibold text-emerald-600 hover:text-emerald-700">
+                  Manage
+                </Link>
+              </div>
+              {!expiringWarranties || expiringWarranties.items.length === 0 ? (
+                <p className="text-xs text-slate-500">No active warranties tracked.</p>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {expiringWarranties.items.map((w) => (
+                    <Link
+                      key={w.id}
+                      to="/warranties"
+                      className="flex items-center justify-between py-2.5 hover:bg-slate-50 rounded-lg px-1 transition-colors"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-slate-900 truncate">
+                          {w.merchant_name || `Purchase #${w.purchase_id}`}
+                        </p>
+                        <p className="text-xs text-slate-500">Expires {w.end_date}</p>
+                      </div>
+                      <span
+                        className={`text-xs font-semibold ${
+                          w.remaining_days <= 30 ? 'text-amber-600' : 'text-emerald-600'
+                        }`}
+                      >
+                        {w.remaining_days}d left
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <RotateCcw className="h-4 w-4 text-amber-600" />
+                  <h3 className="text-base font-semibold text-slate-900">Return Deadlines</h3>
+                </div>
+                <Link to="/warranties" className="text-xs font-semibold text-emerald-600 hover:text-emerald-700">
+                  Manage
+                </Link>
+              </div>
+              {!upcomingReturns || upcomingReturns.items.length === 0 ? (
+                <p className="text-xs text-slate-500">No upcoming return deadlines.</p>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {upcomingReturns.items.map((rp) => (
+                    <Link
+                      key={rp.id}
+                      to="/warranties"
+                      className="flex items-center justify-between py-2.5 hover:bg-slate-50 rounded-lg px-1 transition-colors"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-slate-900 truncate">
+                          {rp.merchant_name || `Purchase #${rp.purchase_id}`}
+                        </p>
+                        <p className="text-xs text-slate-500">Deadline {rp.return_deadline}</p>
+                      </div>
+                      <span
+                        className={`text-xs font-semibold ${
+                          rp.remaining_days <= 7 ? 'text-amber-600' : 'text-slate-700'
+                        }`}
+                      >
+                        {rp.remaining_days}d left
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <Bell className="h-4 w-4 text-indigo-600" />
+                  <h3 className="text-base font-semibold text-slate-900">Upcoming Reminders</h3>
+                </div>
+                <Link to="/reminders" className="text-xs font-semibold text-emerald-600 hover:text-emerald-700">
+                  View all
+                </Link>
+              </div>
+              {!upcomingReminders || upcomingReminders.items.length === 0 ? (
+                <p className="text-xs text-slate-500">No upcoming reminders scheduled.</p>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {upcomingReminders.items.map((rem) => (
+                    <Link
+                      key={rem.id}
+                      to="/reminders"
+                      className="block py-2.5 hover:bg-slate-50 rounded-lg px-1 transition-colors"
+                    >
+                      <p className="text-sm font-medium text-slate-900 truncate">{rem.title}</p>
+                      <p className="text-xs text-slate-500">
+                        {new Date(rem.reminder_date).toLocaleDateString()}
+                        {rem.merchant_name ? ` · ${rem.merchant_name}` : ''}
+                      </p>
+                    </Link>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </>

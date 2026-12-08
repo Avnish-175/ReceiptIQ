@@ -10,6 +10,8 @@ export function SettingsPage() {
   const user = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
   const [currency, setCurrency] = useState('INR');
+  const [warrantyAlerts, setWarrantyAlerts] = useState(true);
+  const [returnAlerts, setReturnAlerts] = useState(true);
 
   const { data: settings } = useQuery({
     queryKey: ['settings'],
@@ -20,10 +22,22 @@ export function SettingsPage() {
     if (settings?.currency) {
       setCurrency(settings.currency);
     }
+    if (settings?.notification_preferences) {
+      setWarrantyAlerts(settings.notification_preferences.warranty_alerts ?? true);
+      setReturnAlerts(settings.notification_preferences.return_alerts ?? true);
+    }
   }, [settings]);
 
   const saveMutation = useMutation({
-    mutationFn: (nextCurrency: string) => settingsService.update({ currency: nextCurrency }),
+    mutationFn: () =>
+      settingsService.update({
+        currency,
+        notification_preferences: {
+          ...(settings?.notification_preferences ?? {}),
+          warranty_alerts: warrantyAlerts,
+          return_alerts: returnAlerts,
+        },
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['settings'] });
     },
@@ -31,7 +45,7 @@ export function SettingsPage() {
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    saveMutation.mutate(currency);
+    saveMutation.mutate();
   };
 
   return (
@@ -73,6 +87,28 @@ export function SettingsPage() {
               </option>
             ))}
           </select>
+        </div>
+
+        <div className="pt-2 border-t border-slate-100 space-y-2.5">
+          <p className="text-xs font-medium text-slate-700">Automatic Reminder Notifications</p>
+          <label className="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={warrantyAlerts}
+              onChange={(e) => setWarrantyAlerts(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+            />
+            Generate warranty expiration reminders (30, 7, and 1 day before)
+          </label>
+          <label className="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={returnAlerts}
+              onChange={(e) => setReturnAlerts(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+            />
+            Generate return deadline reminders (30, 7, and 1 day before)
+          </label>
         </div>
 
         {saveMutation.isSuccess && (

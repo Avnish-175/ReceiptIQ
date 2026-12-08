@@ -189,3 +189,126 @@ export interface AnalyticsOverview {
   merchant_breakdown: MerchantSpendingItem[];
   recent_purchases: Purchase[];
 }
+
+export type WarrantyStatus = 'active' | 'expiring_soon' | 'expired';
+
+export interface Warranty {
+  id: number;
+  user_id: number;
+  purchase_id: number;
+  purchase_item_id: number | null;
+  start_date: string;
+  end_date: string;
+  duration_months: number | null;
+  notes: string | null;
+  merchant_name: string | null;
+  item_name: string | null;
+  remaining_days: number;
+  status: WarrantyStatus;
+}
+
+export interface WarrantyListResponse {
+  items: Warranty[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+export interface WarrantyPayload {
+  purchase_id: number;
+  purchase_item_id?: number | null;
+  start_date: string;
+  end_date?: string | null;
+  duration_months?: number | null;
+  notes?: string | null;
+}
+
+export interface WarrantyUpdatePayload {
+  purchase_item_id?: number | null;
+  start_date?: string;
+  end_date?: string;
+  duration_months?: number | null;
+  notes?: string | null;
+}
+
+export type ReturnPolicyStatus = 'upcoming' | 'expiring_soon' | 'expired';
+
+export interface ReturnPolicy {
+  id: number;
+  user_id: number;
+  purchase_id: number;
+  return_deadline: string;
+  policy_details: string | null;
+  merchant_name: string | null;
+  purchase_date: string | null;
+  remaining_days: number;
+  status: ReturnPolicyStatus;
+}
+
+export interface ReturnPolicyListResponse {
+  items: ReturnPolicy[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+export interface ReturnPolicyPayload {
+  purchase_id: number;
+  return_deadline: string;
+  policy_details?: string | null;
+}
+
+export interface ReturnPolicyUpdatePayload {
+  return_deadline?: string;
+  policy_details?: string | null;
+}
+
+export type ReminderStatus = 'upcoming' | 'overdue' | 'completed';
+
+export interface Reminder {
+  id: number;
+  user_id: number;
+  purchase_id: number | null;
+  warranty_id: number | null;
+  return_policy_id: number | null;
+  title: string;
+  description: string | null;
+  reminder_date: string;
+  is_completed: boolean;
+  is_auto_generated: boolean;
+  source_type: string | null;
+  interval_days: number | null;
+  notification_status: 'pending' | 'delivered' | 'dismissed';
+  notified_at: string | null;
+  created_at: string;
+  updated_at: string;
+  status: ReminderStatus;
+  merchant_name: string | null;
+}
+
+export interface ReminderListResponse {
+  items: Reminder[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+export interface ReminderPayload {
+  title: string;
+  description?: string | null;
+  reminder_date: string;
+  purchase_id?: number | null;
+  warranty_id?: number | null;
+  return_policy_id?: number | null;
+}
+
+export interface ReminderUpdatePayload {
+  title?: string;
+  description?: string | null;
+  reminder_date?: string;
+  is_completed?: boolean;
+  notification_status?: 'pending' | 'delivered' | 'dismissed';
+  purchase_id?: number | null;
+  warranty_id?: number | null;
+  return_policy_id?: number | null;
+}

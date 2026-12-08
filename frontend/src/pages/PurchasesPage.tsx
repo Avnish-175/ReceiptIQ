@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CreditCard, Plus, Search, Trash2, X } from 'lucide-react';
+import { CreditCard, Eye, Plus, Search, Trash2, X } from 'lucide-react';
+import { PurchaseDetailModal } from '../components/purchases/PurchaseDetailModal';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorState } from '../components/ui/ErrorState';
 import { LoadingState } from '../components/ui/LoadingState';
@@ -20,6 +21,7 @@ export function PurchasesPage() {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
   const [editing, setEditing] = useState<Purchase | null>(null);
+  const [viewing, setViewing] = useState<Purchase | null>(null);
   const [creating, setCreating] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
 
@@ -286,6 +288,14 @@ export function PurchasesPage() {
                       <td className="px-5 py-3.5 text-right space-x-2">
                         <button
                           type="button"
+                          onClick={() => setViewing(p)}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900"
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                          Details
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => openEdit(p)}
                           className="text-xs font-semibold text-emerald-600 hover:text-emerald-700"
                         >
@@ -460,6 +470,11 @@ export function PurchasesPage() {
             </form>
           </div>
         </div>
+      )}
+
+      {/* Purchase Details Modal */}
+      {viewing && (
+        <PurchaseDetailModal purchase={viewing} onClose={() => setViewing(null)} />
       )}
 
       {/* Delete Confirmation */}

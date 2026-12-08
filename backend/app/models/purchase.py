@@ -48,6 +48,7 @@ class Purchase(Base):
     items = relationship("PurchaseItem", back_populates="purchase", cascade="all, delete-orphan")
     warranties = relationship("Warranty", back_populates="purchase", cascade="all, delete-orphan")
     return_policies = relationship("ReturnPolicy", back_populates="purchase", cascade="all, delete-orphan")
+    reminders = relationship("Reminder", back_populates="purchase", cascade="all, delete-orphan")
 
 
 class PurchaseItem(Base):
@@ -67,3 +68,4 @@ class PurchaseItem(Base):
 
     purchase = relationship("Purchase", back_populates="items")
     category = relationship("Category", back_populates="purchase_items")
+    warranties = relationship("Warranty", back_populates="purchase_item")
