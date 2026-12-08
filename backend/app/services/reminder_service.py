@@ -11,6 +11,7 @@ from app.repositories.reminder_repository import ReminderRepository
 from app.repositories.return_policy_repository import ReturnPolicyRepository
 from app.repositories.warranty_repository import WarrantyRepository
 from app.schemas.reminder import ReminderCreateRequest, ReminderResponse, ReminderUpdateRequest
+from app.services.notification_service import InAppNotificationChannel, NotificationChannel
 
 DEFAULT_REMINDER_INTERVALS: tuple[int, ...] = (30, 7, 1)
 
@@ -125,6 +126,34 @@ class ReminderService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Reminder not found.")
         return reminder
 
+    def dispatch_due_notifications(
+        self, user_id: int, channel: NotificationChannel | None = None
+    ) -> int:
+        """Deliver due pending reminders using the configured notification channel."""
+        now = datetime.now(timezone.utc)
+        due_reminders = list(
+            self.db.scalars(
+                select(Reminder).where(
+                    Reminder.user_id == user_id,
+                    Reminder.is_completed.is_(False),
+                    Reminder.notification_status == "pending",
+                    Reminder.reminder_date <= now,
+                )
+            ).all()
+        )
+        if not due_reminders:
+            return 0
+
+        dispatcher = channel or InAppNotificationChannel()
+        dispatched = 0
+        for reminder in due_reminders:
+            if dispatcher.dispatch(reminder):
+                dispatched += 1
+
+        if dispatched > 0:
+            self.db.commit()
+        return dispatched
+
     def list_reminders(
         self,
         *,
@@ -137,6 +166,7 @@ class ReminderService:
         warranty_id: int | None = None,
         return_policy_id: int | None = None,
     ) -> tuple[list[Reminder], int]:
+        self.dispatch_due_notifications(user_id)
         return self.repo.list_for_user(
             user_id=user_id,
             page=page,

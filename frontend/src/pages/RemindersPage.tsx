@@ -111,6 +111,14 @@ export function RemindersPage() {
     },
   });
 
+  const dismissNotificationMutation = useMutation({
+    mutationFn: (id: number) =>
+      reminderService.update(id, { notification_status: 'dismissed' }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['reminders'] });
+    },
+  });
+
   const deleteMutation = useMutation({
     mutationFn: (id: number) => reminderService.remove(id),
     onSuccess: () => {
@@ -255,6 +263,11 @@ export function RemindersPage() {
                           Auto ({r.interval_days}d)
                         </span>
                       )}
+                      {!r.is_completed && r.notification_status === 'delivered' && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 border border-amber-200">
+                          In-App Alert
+                        </span>
+                      )}
                     </div>
                     {r.description && <p className="text-xs text-slate-600">{r.description}</p>}
                     <p className="text-xs text-slate-500">
@@ -265,6 +278,15 @@ export function RemindersPage() {
                 </div>
 
                 <div className="flex items-center gap-3 self-end sm:self-center">
+                  {!r.is_completed && r.notification_status === 'delivered' && (
+                    <button
+                      type="button"
+                      onClick={() => dismissNotificationMutation.mutate(r.id)}
+                      className="text-xs font-semibold text-amber-600 hover:text-amber-700"
+                    >
+                      Dismiss
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => openEdit(r)}

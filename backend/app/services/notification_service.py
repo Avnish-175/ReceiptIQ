@@ -19,9 +19,8 @@ class InAppNotificationChannel:
     channel_name = "in_app"
 
     def dispatch(self, reminder: Reminder) -> bool:
-        if reminder.is_completed or reminder.notification_status == "dismissed":
+        if reminder.is_completed or reminder.notification_status != "pending":
             return False
-        if reminder.notification_status == "pending":
-            reminder.notification_status = "delivered"
-            reminder.notified_at = datetime.now(timezone.utc)
+        reminder.notification_status = "delivered"
+        reminder.notified_at = datetime.now(timezone.utc)
         return True
