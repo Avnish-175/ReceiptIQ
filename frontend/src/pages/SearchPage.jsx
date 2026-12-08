@@ -11,7 +11,7 @@ export function SearchPage() {
   const navigate = useNavigate();
   const [queryInput, setQueryInput] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [resultType, setResultType] = useState<'all' | 'purchases' | 'receipts'>('all');
+  const [resultType, setResultType] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [minAmount, setMinAmount] = useState('');
@@ -106,7 +106,7 @@ export function SearchPage() {
             />
           </div>
           <div className="flex gap-1.5">
-            {(['all', 'purchases', 'receipts'] as const).map((t) => (
+            {['all', 'purchases', 'receipts'].map((t) => (
               <button
                 key={t}
                 type="button"

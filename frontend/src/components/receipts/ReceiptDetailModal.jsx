@@ -1,19 +1,13 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, CreditCard, FileText, Loader2, Plus, Save, Trash2, X } from 'lucide-react';
 import { receiptService } from '../../services/receiptService';
 import { purchaseService } from '../../services/purchaseService';
-import type { LineItem, ReceiptReviewPayload } from '../../types';
 
-interface ReceiptDetailModalProps {
-  receiptId: number;
-  onClose: () => void;
-}
-
-export function ReceiptDetailModal({ receiptId, onClose }: ReceiptDetailModalProps) {
+export function ReceiptDetailModal({ receiptId, onClose }) {
   const queryClient = useQueryClient();
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState(null);
   const [showRawOcr, setShowRawOcr] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -26,8 +20,8 @@ export function ReceiptDetailModal({ receiptId, onClose }: ReceiptDetailModalPro
     },
   });
 
-  const [form, setForm] = useState<ReceiptReviewPayload>({});
-  const [lineItems, setLineItems] = useState<LineItem[]>([]);
+  const [form, setForm] = useState({});
+  const [lineItems, setLineItems] = useState([]);
 
   useEffect(() => {
     if (receipt) {
@@ -51,7 +45,7 @@ export function ReceiptDetailModal({ receiptId, onClose }: ReceiptDetailModalPro
 
   useEffect(() => {
     let active = true;
-    let objectUrl: string | null = null;
+    let objectUrl = null;
     receiptService.getFileBlobUrl(receiptId).then((url) => {
       if (active) {
         objectUrl = url;
@@ -68,7 +62,7 @@ export function ReceiptDetailModal({ receiptId, onClose }: ReceiptDetailModalPro
   }, [receiptId]);
 
   const saveMutation = useMutation({
-    mutationFn: (payload: ReceiptReviewPayload) => receiptService.review(receiptId, payload),
+    mutationFn: (payload) => receiptService.review(receiptId, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['receipt', receiptId] });
       queryClient.invalidateQueries({ queryKey: ['receipts'] });
@@ -96,7 +90,7 @@ export function ReceiptDetailModal({ receiptId, onClose }: ReceiptDetailModalPro
     },
   });
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
     saveMutation.mutate({
       ...form,
@@ -225,7 +219,7 @@ export function ReceiptDetailModal({ receiptId, onClose }: ReceiptDetailModalPro
 
               {convertMutation.isError && (
                 <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
-                  {(convertMutation.error as { response?: { data?: { detail?: string } } })?.response?.data?.detail ||
+                  {convertMutation.error?.response?.data?.detail ||
                     'Could not create purchase from receipt.'}
                 </div>
               )}
@@ -434,9 +428,9 @@ export function ReceiptDetailModal({ receiptId, onClose }: ReceiptDetailModalPro
 
               {(saveMutation.isError || convertMutation.isError || deleteMutation.isError) && (
                 <p className="text-xs text-rose-600 pt-2">
-                  {(saveMutation.error as any)?.response?.data?.detail ||
-                    (convertMutation.error as any)?.response?.data?.detail ||
-                    (deleteMutation.error as any)?.response?.data?.detail ||
+                  {saveMutation.error?.response?.data?.detail ||
+                    convertMutation.error?.response?.data?.detail ||
+                    deleteMutation.error?.response?.data?.detail ||
                     'Operation failed. Please try again.'}
                 </p>
               )}

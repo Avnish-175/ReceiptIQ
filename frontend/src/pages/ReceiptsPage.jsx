@@ -1,4 +1,4 @@
-import { useRef, useState, type DragEvent } from 'react';
+import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Clock, FileUp, Receipt as ReceiptIcon, XCircle } from 'lucide-react';
@@ -13,17 +13,17 @@ const MAX_SIZE_MB = 10;
 
 export function ReceiptsPage() {
   const queryClient = useQueryClient();
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const fileInputRef = useRef(null);
   const [dragActive, setDragActive] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState(null);
+  const [uploadError, setUploadError] = useState(null);
+  const [uploadSuccess, setUploadSuccess] = useState(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const rawReceiptId = searchParams.get('receiptId');
   const parsedReceiptId = rawReceiptId ? Number(rawReceiptId) : NaN;
   const selectedId = Number.isInteger(parsedReceiptId) && parsedReceiptId > 0 ? parsedReceiptId : null;
 
-  const openReceipt = (id: number) => {
+  const openReceipt = (id) => {
     const next = new URLSearchParams(searchParams);
     next.set('receiptId', String(id));
     setSearchParams(next);
@@ -48,23 +48,23 @@ export function ReceiptsPage() {
   });
 
   const uploadMutation = useMutation({
-    mutationFn: (file: File) => receiptService.upload(file, (pct) => setUploadProgress(pct)),
+    mutationFn: (file) => receiptService.upload(file, (pct) => setUploadProgress(pct)),
     onSuccess: (created) => {
       setUploadProgress(null);
       setUploadError(null);
       setUploadSuccess(`Uploaded "${created.original_filename}". Processing in background.`);
       queryClient.invalidateQueries({ queryKey: ['receipts'] });
     },
-    onError: (err: unknown) => {
+    onError: (err) => {
       setUploadProgress(null);
       const msg =
-        (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ||
+        err?.response?.data?.detail ||
         'Upload failed. Please try again.';
       setUploadError(msg);
     },
   });
 
-  const handleFile = (file: File) => {
+  const handleFile = (file) => {
     setUploadError(null);
     setUploadSuccess(null);
     if (!ALLOWED_TYPES.includes(file.type)) {
@@ -78,14 +78,14 @@ export function ReceiptsPage() {
     uploadMutation.mutate(file);
   };
 
-  const onDrop = (e: DragEvent<HTMLDivElement>) => {
+  const onDrop = (e) => {
     e.preventDefault();
     setDragActive(false);
     const file = e.dataTransfer.files?.[0];
     if (file) handleFile(file);
   };
 
-  const statusBadge = (status: string) => {
+  const statusBadge = (status) => {
     switch (status) {
       case 'completed':
         return (

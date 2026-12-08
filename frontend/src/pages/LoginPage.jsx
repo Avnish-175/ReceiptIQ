@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Lock, Mail } from 'lucide-react';
 import { authService } from '../services/authService';
@@ -10,10 +10,10 @@ export function LoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
     setLoading(true);
@@ -21,9 +21,9 @@ export function LoginPage() {
       const res = await authService.login({ email, password });
       setAuth(res.user, res.access_token);
       navigate('/dashboard');
-    } catch (err: unknown) {
+    } catch (err) {
       const msg =
-        (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ||
+        err?.response?.data?.detail ||
         'Invalid email or password.';
       setError(msg);
     } finally {

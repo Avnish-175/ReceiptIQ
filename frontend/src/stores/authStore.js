@@ -1,20 +1,10 @@
 import { create } from 'zustand';
-import type { User } from '../types';
-
-interface AuthState {
-  user: User | null;
-  token: string | null;
-  isAuthenticated: boolean;
-  setAuth: (user: User, token: string) => void;
-  setUser: (user: User) => void;
-  logout: () => void;
-}
 
 const storedToken = localStorage.getItem('receiptiq_token');
 const storedUserRaw = localStorage.getItem('receiptiq_user');
-const storedUser: User | null = storedUserRaw ? JSON.parse(storedUserRaw) : null;
+const storedUser = storedUserRaw ? JSON.parse(storedUserRaw) : null;
 
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create((set) => ({
   user: storedUser,
   token: storedToken,
   isAuthenticated: Boolean(storedToken),

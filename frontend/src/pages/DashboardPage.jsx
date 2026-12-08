@@ -28,7 +28,7 @@ import { useAuthStore } from '../stores/authStore';
 export function DashboardPage() {
   const user = useAuthStore((s) => s.user);
   const navigate = useNavigate();
-  const [selectedCurrency, setSelectedCurrency] = useState<string>('');
+  const [selectedCurrency, setSelectedCurrency] = useState('');
 
   const { data: userSettings } = useQuery({
     queryKey: ['settings'],

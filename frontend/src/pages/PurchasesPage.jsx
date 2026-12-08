@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CreditCard, Eye, Plus, Search, Trash2, X } from 'lucide-react';
@@ -8,18 +8,17 @@ import { ErrorState } from '../components/ui/ErrorState';
 import { LoadingState } from '../components/ui/LoadingState';
 import { purchaseService } from '../services/purchaseService';
 import { settingsService } from '../services/settingsService';
-import type { Purchase, PurchasePayload } from '../types';
 
 export function PurchasesPage() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
-  const [categoryId, setCategoryId] = useState<string>('');
+  const [categoryId, setCategoryId] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
-  const [sortBy, setSortBy] = useState<'purchase_date' | 'total'>('purchase_date');
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+  const [sortBy, setSortBy] = useState('purchase_date');
+  const [sortOrder, setSortOrder] = useState('desc');
 
   const [searchParams, setSearchParams] = useSearchParams();
   const rawPurchaseId = searchParams.get('purchaseId');
@@ -27,11 +26,11 @@ export function PurchasesPage() {
   const selectedPurchaseId =
     Number.isInteger(parsedPurchaseId) && parsedPurchaseId > 0 ? parsedPurchaseId : null;
 
-  const [editing, setEditing] = useState<Purchase | null>(null);
+  const [editing, setEditing] = useState(null);
   const [creating, setCreating] = useState(false);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
 
-  const openPurchaseDetail = (id: number) => {
+  const openPurchaseDetail = (id) => {
     const next = new URLSearchParams(searchParams);
     next.set('purchaseId', String(id));
     setSearchParams(next);
@@ -49,7 +48,7 @@ export function PurchasesPage() {
   });
   const defaultCurrency = userSettings?.currency || 'INR';
 
-  const [form, setForm] = useState<PurchasePayload>({
+  const [form, setForm] = useState({
     merchant_name: '',
     purchase_date: new Date().toISOString().slice(0, 10),
     subtotal: '0.00',
@@ -90,7 +89,7 @@ export function PurchasesPage() {
 
   const selectedPurchaseQuery = useQuery({
     queryKey: ['purchase', selectedPurchaseId],
-    queryFn: () => purchaseService.getById(selectedPurchaseId!),
+    queryFn: () => purchaseService.getById(selectedPurchaseId),
     enabled: selectedPurchaseId !== null && cachedSelectedPurchase === null,
     retry: false,
   });
@@ -98,7 +97,7 @@ export function PurchasesPage() {
   const viewing = cachedSelectedPurchase ?? selectedPurchaseQuery.data ?? null;
 
   const saveMutation = useMutation({
-    mutationFn: (payload: PurchasePayload) =>
+    mutationFn: (payload) =>
       editing ? purchaseService.update(editing.id, payload) : purchaseService.create(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['purchases'] });
@@ -111,7 +110,7 @@ export function PurchasesPage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: number) => purchaseService.remove(id),
+    mutationFn: (id) => purchaseService.remove(id),
     onSuccess: (_data, deletedId) => {
       queryClient.invalidateQueries({ queryKey: ['purchases'] });
       queryClient.invalidateQueries({ queryKey: ['analytics'] });
@@ -142,7 +141,7 @@ export function PurchasesPage() {
     setCreating(true);
   };
 
-  const openEdit = (p: Purchase) => {
+  const openEdit = (p) => {
     setCreating(false);
     setEditing(p);
     setForm({
@@ -159,7 +158,7 @@ export function PurchasesPage() {
     });
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
     saveMutation.mutate({
       ...form,
@@ -258,7 +257,7 @@ export function PurchasesPage() {
           <select
             value={`${sortBy}:${sortOrder}`}
             onChange={(e) => {
-              const [sb, so] = e.target.value.split(':') as ['purchase_date' | 'total', 'asc' | 'desc'];
+              const [sb, so] = e.target.value.split(':');
               setSortBy(sb);
               setSortOrder(so);
             }}

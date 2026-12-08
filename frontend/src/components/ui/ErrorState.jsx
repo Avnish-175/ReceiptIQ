@@ -1,16 +1,10 @@
 import { AlertCircle } from 'lucide-react';
 
-interface ErrorStateProps {
-  title?: string;
-  message?: string;
-  onRetry?: () => void;
-}
-
 export function ErrorState({
   title = 'Something went wrong',
   message = 'Unable to load data. Please try again.',
   onRetry,
-}: ErrorStateProps) {
+}) {
   return (
     <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-6 text-center">
       <AlertCircle className="mx-auto h-8 w-8 text-rose-600 mb-2" />

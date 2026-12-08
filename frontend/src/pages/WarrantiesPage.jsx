@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -17,18 +17,8 @@ import { LoadingState } from '../components/ui/LoadingState';
 import { purchaseService } from '../services/purchaseService';
 import { returnPolicyService } from '../services/returnPolicyService';
 import { warrantyService } from '../services/warrantyService';
-import type {
-  ReturnPolicy,
-  ReturnPolicyStatus,
-  Warranty,
-  WarrantyStatus,
-} from '../types';
 
-type ActiveTab = 'warranties' | 'returns';
-type WarrantyFilter = 'all' | 'active' | 'expiring_soon' | 'expired';
-type ReturnFilter = 'all' | 'upcoming' | 'expired';
-
-function formatRemainingDays(days: number): string {
+function formatRemainingDays(days) {
   if (days < 0) {
     const abs = Math.abs(days);
     return `${abs} day${abs === 1 ? '' : 's'} ago`;
@@ -37,13 +27,13 @@ function formatRemainingDays(days: number): string {
   return `${days} day${days === 1 ? '' : 's'} left`;
 }
 
-function WarrantyStatusBadge({ status }: { status: WarrantyStatus }) {
-  const styles: Record<WarrantyStatus, string> = {
+function WarrantyStatusBadge({ status }) {
+  const styles = {
     active: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     expiring_soon: 'bg-amber-50 text-amber-700 border-amber-200',
     expired: 'bg-rose-50 text-rose-700 border-rose-200',
   };
-  const labels: Record<WarrantyStatus, string> = {
+  const labels = {
     active: 'Active',
     expiring_soon: 'Expiring Soon',
     expired: 'Expired',
@@ -55,13 +45,13 @@ function WarrantyStatusBadge({ status }: { status: WarrantyStatus }) {
   );
 }
 
-function ReturnStatusBadge({ status }: { status: ReturnPolicyStatus }) {
-  const styles: Record<ReturnPolicyStatus, string> = {
+function ReturnStatusBadge({ status }) {
+  const styles = {
     upcoming: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     expiring_soon: 'bg-amber-50 text-amber-700 border-amber-200',
     expired: 'bg-rose-50 text-rose-700 border-rose-200',
   };
-  const labels: Record<ReturnPolicyStatus, string> = {
+  const labels = {
     upcoming: 'Upcoming',
     expiring_soon: 'Closing Soon',
     expired: 'Expired',
@@ -76,13 +66,13 @@ function ReturnStatusBadge({ status }: { status: ReturnPolicyStatus }) {
 export function WarrantiesPage() {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab: ActiveTab = searchParams.get('tab') === 'returns' ? 'returns' : 'warranties';
+  const activeTab = searchParams.get('tab') === 'returns' ? 'returns' : 'warranties';
   const rawWarrantyId = searchParams.get('warrantyId');
   const parsedWarrantyId = rawWarrantyId ? Number(rawWarrantyId) : NaN;
   const selectedWarrantyId =
     Number.isInteger(parsedWarrantyId) && parsedWarrantyId > 0 ? parsedWarrantyId : null;
 
-  const setActiveTab = (tab: ActiveTab) => {
+  const setActiveTab = (tab) => {
     const next = new URLSearchParams(searchParams);
     if (tab === 'returns') {
       next.set('tab', 'returns');
@@ -93,7 +83,7 @@ export function WarrantiesPage() {
     setSearchParams(next, { replace: true });
   };
 
-  const openWarrantyDetails = (id: number) => {
+  const openWarrantyDetails = (id) => {
     const next = new URLSearchParams(searchParams);
     next.set('warrantyId', String(id));
     setSearchParams(next);
@@ -107,12 +97,12 @@ export function WarrantiesPage() {
 
   // Warranties state
   const [wPage, setWPage] = useState(1);
-  const [wStatus, setWStatus] = useState<WarrantyFilter>('all');
+  const [wStatus, setWStatus] = useState('all');
   const [wSearch, setWSearch] = useState('');
   const [wModalOpen, setWModalOpen] = useState(false);
-  const [editingWarranty, setEditingWarranty] = useState<Warranty | null>(null);
-  const [confirmDeleteWarrantyId, setConfirmDeleteWarrantyId] = useState<number | null>(null);
-  const [wFormError, setWFormError] = useState<string | null>(null);
+  const [editingWarranty, setEditingWarranty] = useState(null);
+  const [confirmDeleteWarrantyId, setConfirmDeleteWarrantyId] = useState(null);
+  const [wFormError, setWFormError] = useState(null);
 
   const [wForm, setWForm] = useState({
     purchase_id: '',
@@ -125,12 +115,12 @@ export function WarrantiesPage() {
 
   // Return policies state
   const [rPage, setRPage] = useState(1);
-  const [rStatus, setRStatus] = useState<ReturnFilter>('all');
+  const [rStatus, setRStatus] = useState('all');
   const [rSearch, setRSearch] = useState('');
   const [rModalOpen, setRModalOpen] = useState(false);
-  const [editingReturn, setEditingReturn] = useState<ReturnPolicy | null>(null);
-  const [confirmDeleteReturnId, setConfirmDeleteReturnId] = useState<number | null>(null);
-  const [rFormError, setRFormError] = useState<string | null>(null);
+  const [editingReturn, setEditingReturn] = useState(null);
+  const [confirmDeleteReturnId, setConfirmDeleteReturnId] = useState(null);
+  const [rFormError, setRFormError] = useState(null);
 
   const [rForm, setRForm] = useState({
     purchase_id: '',
@@ -162,7 +152,7 @@ export function WarrantiesPage() {
 
   const selectedWarrantyQuery = useQuery({
     queryKey: ['warranty', selectedWarrantyId],
-    queryFn: () => warrantyService.getById(selectedWarrantyId!),
+    queryFn: () => warrantyService.getById(selectedWarrantyId),
     enabled: selectedWarrantyId !== null && cachedWarranty === null,
     retry: false,
   });
@@ -209,13 +199,13 @@ export function WarrantiesPage() {
       setEditingWarranty(null);
       setWFormError(null);
     },
-    onError: (err: any) => {
+    onError: (err) => {
       setWFormError(err?.response?.data?.detail || 'Could not save warranty.');
     },
   });
 
   const deleteWarrantyMutation = useMutation({
-    mutationFn: (id: number) => warrantyService.remove(id),
+    mutationFn: (id) => warrantyService.remove(id),
     onSuccess: (_data, deletedId) => {
       queryClient.invalidateQueries({ queryKey: ['warranties'] });
       queryClient.invalidateQueries({ queryKey: ['reminders'] });
@@ -247,13 +237,13 @@ export function WarrantiesPage() {
       setEditingReturn(null);
       setRFormError(null);
     },
-    onError: (err: any) => {
+    onError: (err) => {
       setRFormError(err?.response?.data?.detail || 'Could not save return policy.');
     },
   });
 
   const deleteReturnMutation = useMutation({
-    mutationFn: (id: number) => returnPolicyService.remove(id),
+    mutationFn: (id) => returnPolicyService.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['return-policies'] });
       queryClient.invalidateQueries({ queryKey: ['reminders'] });
@@ -276,7 +266,7 @@ export function WarrantiesPage() {
     setWModalOpen(true);
   };
 
-  const openEditWarranty = (w: Warranty) => {
+  const openEditWarranty = (w) => {
     setEditingWarranty(w);
     setWFormError(null);
     setWForm({
@@ -302,7 +292,7 @@ export function WarrantiesPage() {
     setRModalOpen(true);
   };
 
-  const openEditReturn = (rp: ReturnPolicy) => {
+  const openEditReturn = (rp) => {
     setEditingReturn(rp);
     setRFormError(null);
     setRForm({
@@ -386,14 +376,12 @@ export function WarrantiesPage() {
           {/* Filters */}
           <div className="flex flex-col sm:flex-row gap-3 justify-between rounded-2xl border border-slate-200 bg-white p-4">
             <div className="flex flex-wrap gap-2">
-              {(
-                [
-                  { id: 'all', label: 'All' },
-                  { id: 'active', label: 'Active' },
-                  { id: 'expiring_soon', label: 'Expiring Soon' },
-                  { id: 'expired', label: 'Expired' },
-                ] as const
-              ).map((f) => (
+              {[
+                { id: 'all', label: 'All' },
+                { id: 'active', label: 'Active' },
+                { id: 'expiring_soon', label: 'Expiring Soon' },
+                { id: 'expired', label: 'Expired' },
+              ].map((f) => (
                 <button
                   key={f.id}
                   type="button"
@@ -533,13 +521,11 @@ export function WarrantiesPage() {
           {/* Return Policy Filters */}
           <div className="flex flex-col sm:flex-row gap-3 justify-between rounded-2xl border border-slate-200 bg-white p-4">
             <div className="flex flex-wrap gap-2">
-              {(
-                [
-                  { id: 'all', label: 'All' },
-                  { id: 'upcoming', label: 'Upcoming' },
-                  { id: 'expired', label: 'Expired' },
-                ] as const
-              ).map((f) => (
+              {[
+                { id: 'all', label: 'All' },
+                { id: 'upcoming', label: 'Upcoming' },
+                { id: 'expired', label: 'Expired' },
+              ].map((f) => (
                 <button
                   key={f.id}
                   type="button"
@@ -685,7 +671,7 @@ export function WarrantiesPage() {
             </div>
 
             <form
-              onSubmit={(e: FormEvent) => {
+              onSubmit={(e) => {
                 e.preventDefault();
                 saveWarrantyMutation.mutate();
               }}
@@ -893,7 +879,7 @@ export function WarrantiesPage() {
             </div>
 
             <form
-              onSubmit={(e: FormEvent) => {
+              onSubmit={(e) => {
                 e.preventDefault();
                 saveReturnMutation.mutate();
               }}

@@ -7,7 +7,7 @@ import { ErrorState } from '../components/ui/ErrorState';
 import { LoadingState } from '../components/ui/LoadingState';
 import { intelligenceService } from '../services/intelligenceService';
 
-function SeverityBadge({ severity }: { severity: 'low' | 'medium' | 'high' }) {
+function SeverityBadge({ severity }) {
   const styles = {
     high: 'bg-rose-50 text-rose-700 border-rose-200',
     medium: 'bg-amber-50 text-amber-700 border-amber-200',

@@ -22,7 +22,7 @@ import { settingsService } from '../services/settingsService';
 export function AnalyticsPage() {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
-  const [granularity, setGranularity] = useState<'day' | 'week' | 'month'>('month');
+  const [granularity, setGranularity] = useState('month');
   const [currency, setCurrency] = useState('');
 
   const { data: userSettings } = useQuery({
@@ -84,7 +84,7 @@ export function AnalyticsPage() {
           />
           <select
             value={granularity}
-            onChange={(e) => setGranularity(e.target.value as 'day' | 'week' | 'month')}
+            onChange={(e) => setGranularity(e.target.value)}
             className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs"
           >
             <option value="day">Daily</option>

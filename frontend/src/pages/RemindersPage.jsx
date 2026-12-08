@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -15,24 +15,21 @@ import { ErrorState } from '../components/ui/ErrorState';
 import { LoadingState } from '../components/ui/LoadingState';
 import { purchaseService } from '../services/purchaseService';
 import { reminderService } from '../services/reminderService';
-import type { Reminder, ReminderStatus } from '../types';
 
-type ReminderFilter = 'upcoming' | 'overdue' | 'completed' | 'pending' | 'all';
-
-function toLocalDatetimeInputValue(iso: string): string {
+function toLocalDatetimeInputValue(iso) {
   const dt = new Date(iso);
   if (Number.isNaN(dt.getTime())) return '';
-  const pad = (n: number) => String(n).padStart(2, '0');
+  const pad = (n) => String(n).padStart(2, '0');
   return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
 }
 
-function ReminderStatusBadge({ status }: { status: ReminderStatus }) {
-  const styles: Record<ReminderStatus, string> = {
+function ReminderStatusBadge({ status }) {
+  const styles = {
     upcoming: 'bg-sky-50 text-sky-700 border-sky-200',
     overdue: 'bg-rose-50 text-rose-700 border-rose-200',
     completed: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   };
-  const labels: Record<ReminderStatus, string> = {
+  const labels = {
     upcoming: 'Upcoming',
     overdue: 'Overdue',
     completed: 'Completed',
@@ -44,11 +41,7 @@ function ReminderStatusBadge({ status }: { status: ReminderStatus }) {
   );
 }
 
-function NotificationStatusBadge({
-  status,
-}: {
-  status: 'pending' | 'delivered' | 'dismissed';
-}) {
+function NotificationStatusBadge({ status }) {
   const styles = {
     pending: 'bg-slate-100 text-slate-600 border-slate-200',
     delivered: 'bg-amber-50 text-amber-700 border-amber-200',
@@ -69,13 +62,13 @@ function NotificationStatusBadge({
 export function RemindersPage() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
-  const [statusFilter, setStatusFilter] = useState<ReminderFilter>('upcoming');
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const [statusFilter, setStatusFilter] = useState('upcoming');
+  const [sortOrder, setSortOrder] = useState('asc');
 
   const [modalOpen, setModalOpen] = useState(false);
-  const [editing, setEditing] = useState<Reminder | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [formError, setFormError] = useState(null);
 
   const [form, setForm] = useState({
     title: '',
@@ -121,13 +114,13 @@ export function RemindersPage() {
       setEditing(null);
       setFormError(null);
     },
-    onError: (err: any) => {
+    onError: (err) => {
       setFormError(err?.response?.data?.detail || 'Could not save reminder.');
     },
   });
 
   const toggleCompleteMutation = useMutation({
-    mutationFn: ({ id, is_completed }: { id: number; is_completed: boolean }) =>
+    mutationFn: ({ id, is_completed }) =>
       reminderService.setCompletion(id, is_completed),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['reminders'] });
@@ -135,7 +128,7 @@ export function RemindersPage() {
   });
 
   const dismissNotificationMutation = useMutation({
-    mutationFn: (id: number) =>
+    mutationFn: (id) =>
       reminderService.update(id, { notification_status: 'dismissed' }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['reminders'] });
@@ -143,7 +136,7 @@ export function RemindersPage() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: number) => reminderService.remove(id),
+    mutationFn: (id) => reminderService.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['reminders'] });
       setConfirmDeleteId(null);
@@ -162,7 +155,7 @@ export function RemindersPage() {
     setModalOpen(true);
   };
 
-  const openEdit = (r: Reminder) => {
+  const openEdit = (r) => {
     setEditing(r);
     setFormError(null);
     setForm({
@@ -198,15 +191,13 @@ export function RemindersPage() {
       {/* Filters & Sort */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
         <div className="flex flex-wrap gap-2">
-          {(
-            [
-              { id: 'upcoming', label: 'Upcoming' },
-              { id: 'overdue', label: 'Overdue' },
-              { id: 'completed', label: 'Completed' },
-              { id: 'pending', label: 'All Pending' },
-              { id: 'all', label: 'All' },
-            ] as const
-          ).map((f) => (
+          {[
+            { id: 'upcoming', label: 'Upcoming' },
+            { id: 'overdue', label: 'Overdue' },
+            { id: 'completed', label: 'Completed' },
+            { id: 'pending', label: 'All Pending' },
+            { id: 'all', label: 'All' },
+          ].map((f) => (
             <button
               key={f.id}
               type="button"
@@ -227,7 +218,7 @@ export function RemindersPage() {
 
         <select
           value={sortOrder}
-          onChange={(e) => setSortOrder(e.target.value as 'asc' | 'desc')}
+          onChange={(e) => setSortOrder(e.target.value)}
           className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700"
         >
           <option value="asc">Soonest First</option>
@@ -392,7 +383,7 @@ export function RemindersPage() {
             </div>
 
             <form
-              onSubmit={(e: FormEvent) => {
+              onSubmit={(e) => {
                 e.preventDefault();
                 saveMutation.mutate();
               }}

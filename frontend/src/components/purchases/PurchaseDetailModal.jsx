@@ -1,20 +1,14 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, RotateCcw, ShieldCheck, X } from 'lucide-react';
 import { returnPolicyService } from '../../services/returnPolicyService';
 import { warrantyService } from '../../services/warrantyService';
-import type { Purchase } from '../../types';
 
-interface PurchaseDetailModalProps {
-  purchase: Purchase;
-  onClose: () => void;
-}
-
-export function PurchaseDetailModal({ purchase, onClose }: PurchaseDetailModalProps) {
+export function PurchaseDetailModal({ purchase, onClose }) {
   const queryClient = useQueryClient();
   const [showWarrantyForm, setShowWarrantyForm] = useState(false);
   const [showReturnForm, setShowReturnForm] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState(null);
 
   const [wForm, setWForm] = useState({
     purchase_item_id: '',
@@ -55,7 +49,7 @@ export function PurchaseDetailModal({ purchase, onClose }: PurchaseDetailModalPr
       setShowWarrantyForm(false);
       setErrorMsg(null);
     },
-    onError: (err: any) => {
+    onError: (err) => {
       setErrorMsg(err?.response?.data?.detail || 'Could not add warranty.');
     },
   });
@@ -73,7 +67,7 @@ export function PurchaseDetailModal({ purchase, onClose }: PurchaseDetailModalPr
       setShowReturnForm(false);
       setErrorMsg(null);
     },
-    onError: (err: any) => {
+    onError: (err) => {
       setErrorMsg(err?.response?.data?.detail || 'Could not add return policy.');
     },
   });
@@ -141,7 +135,7 @@ export function PurchaseDetailModal({ purchase, onClose }: PurchaseDetailModalPr
 
           {showWarrantyForm && (
             <form
-              onSubmit={(e: FormEvent) => {
+              onSubmit={(e) => {
                 e.preventDefault();
                 createWarrantyMutation.mutate();
               }}
@@ -268,7 +262,7 @@ export function PurchaseDetailModal({ purchase, onClose }: PurchaseDetailModalPr
 
           {showReturnForm && (
             <form
-              onSubmit={(e: FormEvent) => {
+              onSubmit={(e) => {
                 e.preventDefault();
                 createReturnMutation.mutate();
               }}
