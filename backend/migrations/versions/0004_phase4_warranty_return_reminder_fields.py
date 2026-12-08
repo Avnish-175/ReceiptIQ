@@ -144,54 +144,10 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    bind = op.get_bind()
-    inspector = sa.inspect(bind)
+    """Non-destructive downgrade.
 
-    reminder_indexes = {idx["name"] for idx in inspector.get_indexes("reminders")}
-    reminder_fk_names = {fk["name"] for fk in inspector.get_foreign_keys("reminders") if fk.get("name")}
-    reminder_cols = {c["name"] for c in inspector.get_columns("reminders")}
-
-    for idx_name in (
-        "uq_reminders_return_policy_interval",
-        "uq_reminders_warranty_interval",
-        "ix_reminders_is_auto_generated",
-        "ix_reminders_return_policy_id",
-        "ix_reminders_warranty_id",
-        "ix_reminders_purchase_id",
-    ):
-        if idx_name in reminder_indexes:
-            op.drop_index(idx_name, table_name="reminders")
-
-    for fk_name in (
-        "fk_reminders_return_policy_id",
-        "fk_reminders_warranty_id",
-        "fk_reminders_purchase_id",
-    ):
-        if fk_name in reminder_fk_names:
-            op.drop_constraint(fk_name, "reminders", type_="foreignkey")
-
-    for col_name in (
-        "updated_at",
-        "created_at",
-        "notified_at",
-        "notification_status",
-        "interval_days",
-        "source_type",
-        "is_auto_generated",
-        "return_policy_id",
-        "warranty_id",
-        "purchase_id",
-    ):
-        if col_name in reminder_cols:
-            op.drop_column("reminders", col_name)
-
-    warranty_indexes = {idx["name"] for idx in inspector.get_indexes("warranties")}
-    warranty_fk_names = {fk["name"] for fk in inspector.get_foreign_keys("warranties") if fk.get("name")}
-    warranty_cols = {c["name"] for c in inspector.get_columns("warranties")}
-
-    if "fk_warranties_purchase_item_id" in warranty_fk_names:
-        op.drop_constraint("fk_warranties_purchase_item_id", "warranties", type_="foreignkey")
-    if "ix_warranties_purchase_item_id" in warranty_indexes:
-        op.drop_index("ix_warranties_purchase_item_id", table_name="warranties")
-    if "purchase_item_id" in warranty_cols:
-        op.drop_column("warranties", "purchase_item_id")
+    Because upgrade() can adopt pre-existing Phase 4 columns, indexes, and foreign keys
+    without reliable ownership tracking, downgrade() intentionally leaves schema objects
+    and data intact rather than risking removal of pre-existing objects.
+    """
+    pass
